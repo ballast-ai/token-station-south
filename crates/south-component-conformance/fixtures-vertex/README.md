@@ -41,6 +41,12 @@ mismatch, and are pinned by name, with the mismatch, in `tests/vertex_conformanc
 against a request the package would otherwise refuse, so the configuration error is shown to come first) and through
 the guest in `tests/vertex_sandbox_parity_v1.rs`.
 
+Structured output (`docs/design/2026-11-30-gemini-structured-output.md` §3, §6):
+`provider.request.json-schema-is-sent-as-response-json-schema` is `provider.request.chat` with a `json_schema` response
+format; the expected body adds `responseMimeType` `application/json` and the caller's schema unchanged as
+`responseJsonSchema`, as the record decides. The `json_object` and refusal rows are in `fixtures-gemini/` only, and the
+suite test holds this package to them.
+
 Credential cases: the five `credential.*` cases of `fixtures-image-vertex/` (themselves `fixtures-embeddings-vertex/`'s),
 copied byte for byte; the packages declare the same `credentials` section, so the same samples judge all of them.
 

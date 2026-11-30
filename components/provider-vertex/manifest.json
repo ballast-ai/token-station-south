@@ -1,12 +1,13 @@
 {
   "name": "provider-vertex",
-  "version": "1.4.9",
+  "version": "1.5.0",
   "api_version": "provider-adapter-v2",
   "providers": [
     "vertex-ai"
   ],
   "capabilities": [
     "chat",
+    "json_schema",
     "stream",
     "tool_call"
   ],

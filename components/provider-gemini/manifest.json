@@ -1,12 +1,13 @@
 {
   "name": "provider-gemini",
-  "version": "1.7.9",
+  "version": "1.8.0",
   "api_version": "provider-adapter-v2",
   "providers": [
     "gemini"
   ],
   "capabilities": [
     "chat",
+    "json_schema",
     "stream",
     "tool_call"
   ],

@@ -70,6 +70,15 @@ Related records: [Gemini provider component](../design/2026-08-22-gemini-provide
 - **Cache reads** on the 3.x series are 10% of the input rate (they were 25% on the 2.5 series).
 - `gemini-3.1-pro-preview` input is $2.00/M at ≤ 200K input tokens and $4.00/M above (its predecessor
   `gemini-3-pro-preview` was sunset on 2026-03-09).
+- **Structured output** (checked 2026-11-30; record `2026-11-30-gemini-structured-output.md` §2).
+  `generationConfig.responseMimeType: "application/json"` with `generationConfig.responseJsonSchema` (a JSON
+  Schema) is accepted by both the Gemini API and Vertex. Vertex's REST reference marks `responseMimeType`,
+  `responseSchema` and `responseJsonSchema` deprecated in favour of `responseFormat`, an array there but a single
+  `{text: {mimeType, schema}}` object on the Gemini API. Unenforced keywords (`minLength`, `maxLength`,
+  `minProperties`, `maxProperties`, `uniqueItems`, `contains`, …) are stripped, not refused; a schema too complex to
+  compile is refused with `400 INVALID_ARGUMENT`. Gemini 2.0 needs an explicit `propertyOrdering`. Combining
+  structured output with function calling is a preview for Gemini 3 and later. Not yet verified against live
+  traffic.
 
 ## 4. Embeddings
 

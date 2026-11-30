@@ -1104,7 +1104,9 @@ fn the_invoke_package_declares_the_runtime_converse_declares() {
     // (`served_model_exclusions_retire_every_published_086_package_identity`).
     // Published as 1.2.12 with 0.87.0; the 0.88.1 round made it 1.2.13
     // (`public_usage_rules_retire_every_published_088_package_identity`).
-    assert_eq!(invoke.version, "1.2.13");
+    // Published as 1.2.13 with 0.88.1; the structured-output round made it 1.2.14
+    // (`structured_output_retires_every_published_0881_package_identity`).
+    assert_eq!(invoke.version, "1.2.14");
     // 1.2.0 declares `model_parameters` (record `2026-10-18-family-model-parameters.md` §7), first parsed by 0.74.0.
     assert_eq!(invoke.compatibility.south_runtime, "0.77.0");
     assert_eq!(invoke.compatibility, read("provider-bedrock-converse").compatibility);
@@ -1445,7 +1447,9 @@ fn the_responses_package_declares_the_runtime_that_first_admits_its_declarations
     // (`served_model_exclusions_retire_every_published_086_package_identity`).
     // Published as 1.7.1 with 0.87.0; the 0.88.1 round made it 1.7.2
     // (`public_usage_rules_retire_every_published_088_package_identity`).
-    assert_eq!(manifest.version, "1.7.2");
+    // Published as 1.7.2 with 0.88.1; the structured-output round made it 1.7.3
+    // (`structured_output_retires_every_published_0881_package_identity`).
+    assert_eq!(manifest.version, "1.7.3");
     // 1.5.0 declares `model_parameters` (record `2026-10-18-family-model-parameters.md` §7), first parsed by 0.74.0.
     assert_eq!(manifest.compatibility.south_runtime, "0.77.0");
     assert!(!manifest.immutable_body_paths.is_empty() && !manifest.north_passthrough.is_empty());
@@ -1914,7 +1918,9 @@ fn image_gemini_declares_media_2_which_a_media_1_host_refuses() {
     // (`served_model_exclusions_retire_every_published_086_package_identity`).
     // Published as 1.1.5 with 0.87.0; the 0.88.1 round made it 1.1.6
     // (`public_usage_rules_retire_every_published_088_package_identity`).
-    assert_eq!(manifest.version, "1.1.6");
+    // Published as 1.1.6 with 0.88.1; the structured-output round made it 1.1.7
+    // (`structured_output_retires_every_published_0881_package_identity`).
+    assert_eq!(manifest.version, "1.1.7");
     assert_eq!(manifest.api_version, south_provider_api::IMAGE_WORLD);
     assert_eq!(manifest.providers.iter().collect::<Vec<_>>(), ["gemini-image"]);
     assert!(manifest.declared_keys("gemini-image").is_empty());
@@ -1997,7 +2003,9 @@ fn the_i3_1_image_packages_declare_the_runtime_and_values_of_the_record() {
         // (`served_model_exclusions_retire_every_published_086_package_identity`).
         // Published as 1.1.5 and 1.2.5 with 0.87.0; the 0.88.1 round made them 1.1.6 and 1.2.6
         // (`public_usage_rules_retire_every_published_088_package_identity`).
-        let version = if name == "image-qwen" { "1.2.6" } else { "1.1.6" };
+        // Published as 1.1.6 and 1.2.6 with 0.88.1; the structured-output round made them 1.1.7 and
+        // 1.2.7 (`structured_output_retires_every_published_0881_package_identity`).
+        let version = if name == "image-qwen" { "1.2.7" } else { "1.1.7" };
         assert_eq!(manifest.version, version, "{name}");
         assert_eq!(manifest.api_version, south_provider_api::IMAGE_WORLD, "{name}");
         assert_eq!(manifest.providers.iter().collect::<Vec<_>>(), [family], "{name}");
@@ -2063,7 +2071,9 @@ fn image_stability_declares_media_1_and_the_runtime_of_the_record() {
     // (`served_model_exclusions_retire_every_published_086_package_identity`).
     // Published as 1.1.5 with 0.87.0; the 0.88.1 round made it 1.1.6
     // (`public_usage_rules_retire_every_published_088_package_identity`).
-    assert_eq!(manifest.version, "1.1.6");
+    // Published as 1.1.6 with 0.88.1; the structured-output round made it 1.1.7
+    // (`structured_output_retires_every_published_0881_package_identity`).
+    assert_eq!(manifest.version, "1.1.7");
     assert_eq!(manifest.api_version, south_provider_api::IMAGE_WORLD);
     assert_eq!(manifest.providers.iter().collect::<Vec<_>>(), ["stability-image"]);
     assert!(manifest.declared_keys("stability-image").is_empty());
@@ -2131,7 +2141,9 @@ fn image_ideogram_declares_media_1_and_the_runtime_of_the_record() {
     // (`served_model_exclusions_retire_every_published_086_package_identity`).
     // Published as 1.1.5 with 0.87.0; the 0.88.1 round made it 1.1.6
     // (`public_usage_rules_retire_every_published_088_package_identity`).
-    assert_eq!(manifest.version, "1.1.6");
+    // Published as 1.1.6 with 0.88.1; the structured-output round made it 1.1.7
+    // (`structured_output_retires_every_published_0881_package_identity`).
+    assert_eq!(manifest.version, "1.1.7");
     assert_eq!(manifest.api_version, south_provider_api::IMAGE_WORLD);
     assert_eq!(manifest.providers.iter().collect::<Vec<_>>(), ["ideogram-image"]);
     assert!(manifest.declared_keys("ideogram-image").is_empty());
@@ -2199,7 +2211,9 @@ fn image_xai_declares_media_1_bearer_and_the_runtime_of_the_record() {
     // (`served_model_exclusions_retire_every_published_086_package_identity`).
     // Published as 1.1.5 with 0.87.0; the 0.88.1 round made it 1.1.6
     // (`public_usage_rules_retire_every_published_088_package_identity`).
-    assert_eq!(manifest.version, "1.1.6");
+    // Published as 1.1.6 with 0.88.1; the structured-output round made it 1.1.7
+    // (`structured_output_retires_every_published_0881_package_identity`).
+    assert_eq!(manifest.version, "1.1.7");
     assert_eq!(manifest.api_version, south_provider_api::IMAGE_WORLD);
     assert_eq!(manifest.providers.iter().collect::<Vec<_>>(), ["xai-image"]);
     assert_eq!(manifest.capabilities.iter().collect::<Vec<_>>(), ["edit", "generate"]);
@@ -2275,7 +2289,9 @@ fn image_vertex_declares_media_2_the_vertex_recipe_and_the_media_2_runtime() {
     // (`served_model_exclusions_retire_every_published_086_package_identity`).
     // Published as 1.1.5 with 0.87.0; the 0.88.1 round made it 1.1.6
     // (`public_usage_rules_retire_every_published_088_package_identity`).
-    assert_eq!(manifest.version, "1.1.6");
+    // Published as 1.1.6 with 0.88.1; the structured-output round made it 1.1.7
+    // (`structured_output_retires_every_published_0881_package_identity`).
+    assert_eq!(manifest.version, "1.1.7");
     assert_eq!(manifest.api_version, south_provider_api::IMAGE_WORLD);
     assert_eq!(manifest.providers.iter().collect::<Vec<_>>(), ["vertex-ai-image"]);
     assert_eq!(manifest.auth_arms.iter().collect::<Vec<_>>(), ["bearer"]);
@@ -2358,7 +2374,9 @@ fn provider_vertex_declares_the_vertex_recipe_and_the_runtime_of_its_newest_decl
     // (`served_model_exclusions_retire_every_published_086_package_identity`).
     // Published as 1.4.8 with 0.87.0; the 0.88.1 round made it 1.4.9
     // (`public_usage_rules_retire_every_published_088_package_identity`).
-    assert_eq!(manifest.version, "1.4.9");
+    // Published as 1.4.9 with 0.88.1; the structured-output round made it 1.5.0
+    // (`structured_output_retires_every_published_0881_package_identity`).
+    assert_eq!(manifest.version, "1.5.0");
     assert_eq!(manifest.api_version, south_provider_api::PROVIDER_WORLD);
     assert_eq!(manifest.providers.iter().collect::<Vec<_>>(), ["vertex-ai"]);
     assert_eq!(manifest.auth_arms.iter().collect::<Vec<_>>(), ["bearer"]);
@@ -2437,7 +2455,9 @@ fn image_reve_declares_media_1_and_the_runtime_of_the_record() {
     // (`served_model_exclusions_retire_every_published_086_package_identity`).
     // Published as 1.1.5 with 0.87.0; the 0.88.1 round made it 1.1.6
     // (`public_usage_rules_retire_every_published_088_package_identity`).
-    assert_eq!(manifest.version, "1.1.6");
+    // Published as 1.1.6 with 0.88.1; the structured-output round made it 1.1.7
+    // (`structured_output_retires_every_published_0881_package_identity`).
+    assert_eq!(manifest.version, "1.1.7");
     assert_eq!(manifest.api_version, south_provider_api::IMAGE_WORLD);
     assert_eq!(manifest.providers.iter().collect::<Vec<_>>(), ["reve-image"]);
     assert!(manifest.declared_keys("reve-image").is_empty());
@@ -2508,7 +2528,9 @@ fn image_openai_compatible_declares_media_1_and_the_runtime_of_the_record() {
     // (`served_model_exclusions_retire_every_published_086_package_identity`).
     // Published as 1.1.5 with 0.87.0; the 0.88.1 round made it 1.1.6
     // (`public_usage_rules_retire_every_published_088_package_identity`).
-    assert_eq!(manifest.version, "1.1.6");
+    // Published as 1.1.6 with 0.88.1; the structured-output round made it 1.1.7
+    // (`structured_output_retires_every_published_0881_package_identity`).
+    assert_eq!(manifest.version, "1.1.7");
     assert_eq!(
         manifest.version,
         south_component_conformance::reference_openai_compatible_image::VERSION
@@ -2670,7 +2692,9 @@ fn provider_kiro_declares_the_runtime_of_its_newest_declaration() {
     // (`served_model_exclusions_retire_every_published_086_package_identity`).
     // Published as 1.3.11 with 0.87.0; the 0.88.1 round made it 1.3.12
     // (`public_usage_rules_retire_every_published_088_package_identity`).
-    assert_eq!(manifest.version, "1.3.12");
+    // Published as 1.3.12 with 0.88.1; the structured-output round made it 1.3.13
+    // (`structured_output_retires_every_published_0881_package_identity`).
+    assert_eq!(manifest.version, "1.3.13");
     assert_eq!(manifest.api_version, south_provider_api::PROVIDER_WORLD);
     assert_eq!(manifest.providers.iter().collect::<Vec<_>>(), ["kiro"]);
     assert!(manifest.subscription_quota_families.contains("kiro"));
@@ -2741,7 +2765,9 @@ fn task_gemini_omni_v2_declares_task_8_which_a_task_7_host_refuses() {
     // (`served_model_exclusions_retire_every_published_086_package_identity`).
     // Published as 0.3.5 with 0.87.0; the 0.88.1 round made it 0.3.6
     // (`public_usage_rules_retire_every_published_088_package_identity`).
-    assert_eq!(manifest.version, "0.3.6");
+    // Published as 0.3.6 with 0.88.1; the structured-output round made it 0.3.7
+    // (`structured_output_retires_every_published_0881_package_identity`).
+    assert_eq!(manifest.version, "0.3.7");
     assert_eq!(manifest.api_version, south_provider_api::TASK_WORLD_V2);
     assert_eq!(manifest.compatibility.contracts.get("task"), Some(&8));
     assert_eq!(manifest.compatibility.contracts.get("media"), Some(&1));
@@ -3001,11 +3027,13 @@ fn s_s_1_retires_every_published_063_package_identity() {
 /// 1.1.5 (published 1.1.4 with 0.85.1;
 /// `served_model_exclusions_retire_every_published_086_package_identity`), and the 0.88.1 round's
 /// 1.1.6 (published 1.1.5 with 0.87.0;
-/// `public_usage_rules_retire_every_published_088_package_identity`).
+/// `public_usage_rules_retire_every_published_088_package_identity`), and the structured-output
+/// round's 1.1.7 (published 1.1.6 with 0.88.1;
+/// `structured_output_retires_every_published_0881_package_identity`).
 /// The tests below describe the batches that defined the packages, before those releases.
 /// `speech-vertex`, `speech-openai-compatible`, `speech-qwen` and `speech-xai` moved on to minors
 /// ([`speech_version`]).
-const SPEECH_VERSION: &str = "1.1.6";
+const SPEECH_VERSION: &str = "1.1.7";
 
 /// The version a speech package carries: [`SPEECH_VERSION`], except `speech-vertex`, which Q7's
 /// refusal made 1.1.0, the 0.67.0 cycle's Q47 bump 1.1.1, the T9 cap field's 1.1.2, the
@@ -3035,12 +3063,14 @@ fn speech_version(name: &str) -> &'static str {
         // round again (`truncated_tool_calls_retire_every_published_085_package_identity`), and the
         // 0.87.0 round again (`served_model_exclusions_retire_every_published_086_package_identity`),
         // except the two packages that took a minor in it, and the 0.88.1 round again
-        // (`public_usage_rules_retire_every_published_088_package_identity`).
-        "speech-vertex" => "1.3.1",
-        "speech-xai" => "1.2.6",
-        "speech-qwen" => "1.4.1",
-        "speech-minimax" => "1.2.3",
-        "speech-openai-compatible" => "1.3.6",
+        // (`public_usage_rules_retire_every_published_088_package_identity`), and the
+        // structured-output round again
+        // (`structured_output_retires_every_published_0881_package_identity`).
+        "speech-vertex" => "1.3.2",
+        "speech-xai" => "1.2.7",
+        "speech-qwen" => "1.4.2",
+        "speech-minimax" => "1.2.4",
+        "speech-openai-compatible" => "1.3.7",
         _ => SPEECH_VERSION,
     }
 }
@@ -3537,7 +3567,9 @@ fn minimax_immutable_paths_retire_the_published_task_minimax_v2_identity() {
     // (`served_model_exclusions_retire_every_published_086_package_identity`).
     // Published as 0.34.5 with 0.87.0; the 0.88.1 round made it 0.34.6
     // (`public_usage_rules_retire_every_published_088_package_identity`).
-    assert_eq!(manifest.version, "0.34.6");
+    // Published as 0.34.6 with 0.88.1; the structured-output round made it 0.34.7
+    // (`structured_output_retires_every_published_0881_package_identity`).
+    assert_eq!(manifest.version, "0.34.7");
     assert_eq!(manifest.compatibility.south_runtime, declared_runtime_now("task-minimax-v2"));
     assert_eq!(manifest.compatibility.contracts.get("task"), Some(&7));
 }
@@ -3660,7 +3692,9 @@ fn speech_vertex_1_1_refuses_q7_and_retires_its_published_identity() {
     // (`served_model_exclusions_retire_every_published_086_package_identity`).
     // Published as 1.3.0 with 0.87.0; the 0.88.1 round made it 1.3.1
     // (`public_usage_rules_retire_every_published_088_package_identity`).
-    assert_eq!(manifest.version, "1.3.1");
+    // Published as 1.3.1 with 0.88.1; the structured-output round made it 1.3.2
+    // (`structured_output_retires_every_published_0881_package_identity`).
+    assert_eq!(manifest.version, "1.3.2");
     assert_eq!(
         manifest.version,
         south_component_conformance::reference_vertex_speech::VERSION,
@@ -3770,7 +3804,9 @@ fn task_veo_v2_gains_the_vertex_family_and_bearer() {
     // (`served_model_exclusions_retire_every_published_086_package_identity`).
     // Published as 0.39.5 with 0.87.0; the 0.88.1 round made it 0.39.6
     // (`public_usage_rules_retire_every_published_088_package_identity`).
-    assert_eq!(manifest.version, "0.39.6");
+    // Published as 0.39.6 with 0.88.1; the structured-output round made it 0.39.7
+    // (`structured_output_retires_every_published_0881_package_identity`).
+    assert_eq!(manifest.version, "0.39.7");
     assert_eq!(manifest.providers, ["veo-video", "vertex-veo-video"]);
     assert_eq!(manifest.auth_arms.iter().collect::<Vec<_>>(), ["bearer", "header_secret"]);
     assert_eq!(
@@ -3926,7 +3962,9 @@ fn speech_openai_compatible_1_1_adds_the_azure_openai_families() {
     // (`served_model_exclusions_retire_every_published_086_package_identity`).
     // Published as 1.3.5 with 0.87.0; the 0.88.1 round made it 1.3.6
     // (`public_usage_rules_retire_every_published_088_package_identity`).
-    assert_eq!(manifest.version, "1.3.6");
+    // Published as 1.3.6 with 0.88.1; the structured-output round made it 1.3.7
+    // (`structured_output_retires_every_published_0881_package_identity`).
+    assert_eq!(manifest.version, "1.3.7");
     assert_eq!(
         manifest.version,
         south_component_conformance::reference_openai_compatible_speech::VERSION,
@@ -5668,6 +5706,98 @@ fn public_usage_rules_retire_every_published_088_package_identity() {
             manifest.version, published,
             "{name} reused its identity published with 0.87.0, 0.87.1 and 0.88.0"
         );
+        assert_ne!(manifest.version, now, "{name} reused its identity published with 0.88.1");
+        assert_eq!(
+            manifest.compatibility.south_runtime, runtime,
+            "{name}: the round moves no runtime"
+        );
+        let contracts: std::collections::BTreeMap<String, u32> =
+            contracts.iter().map(|(world, version)| ((*world).to_owned(), *version)).collect();
+        assert_eq!(manifest.compatibility.contracts, contracts, "{name}");
+        assert_eq!(
+            manifest.compatibility.ir_schema_id, "token-station-protocol@0.7.0/v0.6.0",
+            "{name}"
+        );
+        assert_eq!(manifest.compatibility.kernel_version, "0.6.0", "{name}");
+        assert_eq!(
+            manifest.compatibility.kernel_revision, "a04925518b95c6557374252db7fbe7f026688bde",
+            "{name}: the upstream kernel-v0.7.0 commit the mirror records"
+        );
+        assert_eq!(
+            manifest.compatibility.kernel_contracts.get("canonical_ir"),
+            Some(&5),
+            "{name}: built against protocol 0.7.0"
+        );
+        assert_eq!(manifest.compatibility.kernel_contracts.get("stream"), Some(&3), "{name}");
+    }
+}
+
+/// The structured-output round (record `2026-11-30-gemini-structured-output.md` §7) sends Gemini
+/// and Vertex structured output as `responseMimeType` and `responseJsonSchema`, which moves
+/// `south-component-conformance` (0.82.1 → 0.82.2). Every guest links it, so each identity
+/// published with 0.88.1 retires: `provider-gemini` and `provider-vertex` take the minor for the
+/// `json_schema` capability they now declare, and every other package takes the Q47 patch. The
+/// round moves no runtime, contract or kernel tuple.
+#[test]
+fn structured_output_retires_every_published_0881_package_identity() {
+    let rows: [RetiredIdentity<'_>; 41] = [
+        ("embeddings-gemini", "1.1.36", "1.1.37", "0.77.0", &[("embeddings", 2)]),
+        ("embeddings-openai-compatible", "1.0.39", "1.0.40", "0.77.0", &[("embeddings", 1)]),
+        ("embeddings-vertex", "1.0.38", "1.0.39", "0.77.0", &[("embeddings", 1)]),
+        ("image-azure", "1.1.6", "1.1.7", "0.81.0", &[("image", 1), ("media", 1)]),
+        ("image-gemini", "1.1.6", "1.1.7", "0.81.0", &[("image", 1), ("media", 2)]),
+        ("image-ideogram", "1.1.6", "1.1.7", "0.81.0", &[("image", 1), ("media", 1)]),
+        ("image-minimax", "1.1.6", "1.1.7", "0.81.0", &[("image", 1), ("media", 1)]),
+        ("image-openai-compatible", "1.1.6", "1.1.7", "0.81.0", &[("image", 1), ("media", 1)]),
+        ("image-qwen", "1.2.6", "1.2.7", "0.81.0", &[("image", 1), ("media", 1)]),
+        ("image-reve", "1.1.6", "1.1.7", "0.81.0", &[("image", 1), ("media", 1)]),
+        ("image-stability", "1.1.6", "1.1.7", "0.81.0", &[("image", 1), ("media", 1)]),
+        ("image-vertex", "1.1.6", "1.1.7", "0.81.0", &[("image", 1), ("media", 2)]),
+        ("image-xai", "1.1.6", "1.1.7", "0.81.0", &[("image", 1), ("media", 1)]),
+        ("provider-anthropic", "1.4.13", "1.4.14", "0.77.0", &[]),
+        ("provider-anthropic-bedrock-invoke", "1.2.13", "1.2.14", "0.77.0", &[]),
+        ("provider-bedrock-converse", "1.2.13", "1.2.14", "0.77.0", &[]),
+        ("provider-bedrock-converse-bearer", "1.2.13", "1.2.14", "0.77.0", &[]),
+        ("provider-gemini", "1.7.9", "1.8.0", "0.77.0", &[]),
+        ("provider-kiro", "1.3.12", "1.3.13", "0.77.0", &[]),
+        ("provider-openai-compatible", "2.14.4", "2.14.5", "0.83.0", &[]),
+        ("provider-openai-responses", "1.7.2", "1.7.3", "0.77.0", &[]),
+        ("provider-vertex", "1.4.9", "1.5.0", "0.77.0", &[]),
+        ("speech-azure", "1.1.6", "1.1.7", "0.81.0", &[("media", 1), ("speech", 1)]),
+        ("speech-elevenlabs", "1.1.6", "1.1.7", "0.81.0", &[("media", 3), ("speech", 1)]),
+        ("speech-groq", "1.1.6", "1.1.7", "0.81.0", &[("media", 1), ("speech", 1)]),
+        ("speech-mimo", "1.1.6", "1.1.7", "0.81.0", &[("media", 1), ("speech", 1)]),
+        ("speech-minimax", "1.2.3", "1.2.4", "0.81.0", &[("media", 1), ("speech", 1)]),
+        ("speech-openai-compatible", "1.3.6", "1.3.7", "0.81.0", &[("media", 1), ("speech", 1)]),
+        ("speech-qwen", "1.4.1", "1.4.2", "0.87.0", &[("media", 1), ("speech", 1)]),
+        ("speech-vertex", "1.3.1", "1.3.2", "0.81.0", &[("media", 1), ("speech", 1)]),
+        ("speech-xai", "1.2.6", "1.2.7", "0.81.0", &[("media", 1), ("speech", 1)]),
+        ("task-bailian-v2", "0.33.6", "0.33.7", "0.81.0", &[("task", 7)]),
+        ("task-byteplus-v2", "0.37.6", "0.37.7", "0.81.0", &[("task", 7)]),
+        ("task-gemini-omni-v2", "0.3.6", "0.3.7", "0.81.0", &[("media", 1), ("task", 8)]),
+        ("task-gmi-image-v2", "0.37.6", "0.37.7", "0.81.0", &[("task", 7)]),
+        ("task-kling", "1.1.6", "1.1.7", "0.81.0", &[("task", 7)]),
+        ("task-kling-v2", "0.33.6", "0.33.7", "0.81.0", &[("task", 7)]),
+        ("task-minimax-v2", "0.34.6", "0.34.7", "0.81.0", &[("task", 7)]),
+        ("task-veo-v2", "0.39.6", "0.39.7", "0.81.0", &[("task", 9)]),
+        ("task-wan-image-v2", "0.36.6", "0.36.7", "0.81.0", &[("task", 7)]),
+        ("task-xai-v2", "0.36.6", "0.36.7", "0.81.0", &[("task", 7)]),
+    ];
+    let shipped: BTreeSet<&str> = rows.iter().map(|row| row.0).collect();
+    assert_eq!(
+        shipped,
+        BTreeSet::from(OFFICIAL_COMPONENTS),
+        "every official package takes the round"
+    );
+    for (name, published, now, runtime, contracts) in rows {
+        let manifest: ComponentManifestV1 = serde_json::from_str(
+            &std::fs::read_to_string(
+                repo_root().join("components").join(name).join("manifest.json"),
+            )
+            .unwrap(),
+        )
+        .unwrap();
+        assert_ne!(manifest.version, published, "{name} reused its identity published with 0.88.1");
         assert_eq!(manifest.version, now, "{name}");
         assert_eq!(
             manifest.compatibility.south_runtime, runtime,
