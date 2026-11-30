@@ -1,0 +1,43 @@
+{
+  "method": "POST",
+  "url": "https://us-central1-aiplatform.googleapis.com/v1/projects/test-project/locations/us-central1/publishers/google/models/gemini-2.5-flash:generateContent",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "auth": {
+    "scheme": "bearer",
+    "secret": "provider_api_key"
+  },
+  "body": {
+    "contents": [
+      {
+        "role": "user",
+        "parts": [
+          {
+            "text": "hi"
+          }
+        ]
+      }
+    ],
+    "generationConfig": {
+      "maxOutputTokens": 16,
+      "responseMimeType": "application/json",
+      "responseJsonSchema": {
+        "type": "object",
+        "properties": {
+          "city": {
+            "type": "string"
+          },
+          "celsius": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "city",
+          "celsius"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

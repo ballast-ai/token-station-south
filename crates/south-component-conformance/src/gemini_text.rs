@@ -24,7 +24,7 @@ use std::borrow::Cow;
 use token_station_protocol::{
     ChatRequest, ChatResponse, Choice, Content, ContentPart, ErrorCode, ErrorEnvelope, Extensions,
     FinishReason, HttpMethod, HttpRequestDescriptor, HttpResponseParts, Message, ProviderConfig,
-    Role, SafeHeaders, StreamEvent, ToolCall, ToolChoice, Usage,
+    ResponseFormat, Role, SafeHeaders, StreamEvent, ToolCall, ToolChoice, Usage,
 };
 
 use crate::component::{ComponentResultV1, StreamParserV1};
@@ -300,6 +300,38 @@ fn conversation_of(request: &ChatRequest) -> ComponentResultV1<(Vec<Cow<'_, str>
     Ok((system, contents))
 }
 
+/// Structured output (record `docs/design/2026-11-30-gemini-structured-output.md` §3).
+///
+/// `responseMimeType` with `responseJsonSchema` is the one spelling both the Gemini API and Vertex
+/// accept with the same shape (D1); the caller's schema goes through unchanged (D2). The format's
+/// `name`, `description` and `strict` have no slot on this wire (D3). A `json_schema` format
+/// without an object schema is refused rather than sent as plain JSON mode (D4).
+fn insert_response_format(
+    format: Option<&ResponseFormat>,
+    generation: &mut Map<String, Value>,
+) -> ComponentResultV1<()> {
+    let schema = match format {
+        None | Some(ResponseFormat::Text) => return Ok(()),
+        Some(ResponseFormat::JsonObject) => None,
+        Some(ResponseFormat::JsonSchema { json_schema }) => {
+            match json_schema.get("schema").filter(|schema| schema.is_object()) {
+                Some(schema) => Some(schema.clone()),
+                None => {
+                    return Err(capability(
+                        "a json_schema response format needs an object `schema`; the Gemini \
+                         dialect sends it as responseJsonSchema",
+                    ));
+                }
+            }
+        }
+    };
+    generation.insert("responseMimeType".to_owned(), json!("application/json"));
+    if let Some(schema) = schema {
+        generation.insert("responseJsonSchema".to_owned(), schema);
+    }
+    Ok(())
+}
+
 fn body_of(request: &ChatRequest) -> ComponentResultV1<Value> {
     let (system, contents) = conversation_of(request)?;
     let mut body = Map::new();
@@ -328,6 +360,7 @@ fn body_of(request: &ChatRequest) -> ComponentResultV1<Value> {
     if !request.sampling.stop.is_empty() {
         generation.insert("stopSequences".to_owned(), json!(request.sampling.stop));
     }
+    insert_response_format(request.response_format.as_ref(), &mut generation)?;
     if !generation.is_empty() {
         body.insert("generationConfig".to_owned(), Value::Object(generation));
     }

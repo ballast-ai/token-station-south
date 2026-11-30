@@ -85,8 +85,18 @@ fn the_manifest_declares_exactly_what_the_record_decided() {
     assert_eq!(manifest.auth_arms, BTreeSet::from(["bearer".to_owned()]));
     assert_eq!(
         manifest.capabilities,
-        BTreeSet::from(["chat".to_owned(), "stream".to_owned(), "tool_call".to_owned()]),
+        manifest_of("provider-gemini").capabilities,
         "provider-gemini's capabilities; no count_tokens (D7 Q4)"
+    );
+    assert_eq!(
+        manifest.capabilities,
+        BTreeSet::from([
+            "chat".to_owned(),
+            "json_schema".to_owned(),
+            "stream".to_owned(),
+            "tool_call".to_owned(),
+        ]),
+        "structured output (record 2026-11-30-gemini-structured-output.md D6)"
     );
     let facts = manifest.request_facts_for("vertex-ai");
     assert_eq!(facts.output_cap, ["/generationConfig/maxOutputTokens"]);
@@ -233,6 +243,8 @@ fn the_shipped_pack_still_carries_every_decided_behaviour() {
         "provider.request.refused-openai-reasoning-replay",
         "provider.response.thinking-exhausted-bills-the-thoughts-as-output",
         "provider.stream.thinking-exhausted-single-terminal-frame",
+        // Structured output (record `2026-11-30-gemini-structured-output.md` §3).
+        "provider.request.json-schema-is-sent-as-response-json-schema",
         // SF27, which was found on Vertex.
         "provider.stream.vertex-intermediate-usage-metadata-carries-no-counts",
         "provider.stream.intermediate-counts-are-progress-not-usage",

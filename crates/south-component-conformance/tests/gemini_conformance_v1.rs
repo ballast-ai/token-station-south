@@ -73,8 +73,14 @@ fn the_manifest_declares_exactly_what_the_dialect_uses() {
     assert_eq!(manifest.auth_arms, BTreeSet::from(["header_secret".to_owned()]));
     assert_eq!(
         manifest.capabilities,
-        BTreeSet::from(["chat".to_owned(), "stream".to_owned(), "tool_call".to_owned(),]),
-        "the dialect's structured-output knob is not translated yet, so it is not claimed"
+        BTreeSet::from([
+            "chat".to_owned(),
+            "json_schema".to_owned(),
+            "stream".to_owned(),
+            "tool_call".to_owned(),
+        ]),
+        "structured output is sent as responseMimeType and responseJsonSchema (record \
+         2026-11-30-gemini-structured-output.md D6)"
     );
     assert_eq!(
         manifest.permissions,
@@ -159,6 +165,10 @@ fn the_shipped_pack_still_carries_every_decided_behaviour() {
         // is progress, not usage.
         "provider.stream.vertex-intermediate-usage-metadata-carries-no-counts",
         "provider.stream.intermediate-counts-are-progress-not-usage",
+        // Structured output (record `2026-11-30-gemini-structured-output.md` §3).
+        "provider.request.json-object-sets-the-response-mime-type",
+        "provider.request.json-schema-is-sent-as-response-json-schema",
+        "provider.request.json-schema-without-an-object-schema-is-refused",
     ] {
         assert!(names.contains(required), "the pack lost `{required}`");
     }
