@@ -21,7 +21,7 @@ pricing, billing, persistence, settlement, delivery authorization, and product b
 does not discover configuration or perform hidden environment, filesystem, clock, randomness,
 network, or secret-store access. Operational capabilities are injected explicitly.
 
-The current release is `0.88.1`. It supports provider chat and streaming, asynchronous tasks,
+The current release is `0.89.0`. It supports provider chat and streaming, asynchronous tasks,
 embeddings, image generation and editing, and speech synthesis and recognition. Current additions
 include Gemini 3 tool-call signatures carried through the canonical IR and the Chat Completions
 wire, parallel Gemini tool results sent in one turn, a placeholder signature on a replayed Gemini
@@ -36,8 +36,8 @@ and CosyVoice) and hosted MiniMax synthesis, provider quota metadata normalized 
 `length`, a family catalog that names and describes the families of every world for host pickers,
 Qwen-Audio 3.1 TTS Flash billed by tokens, Gemini 3.8 Flash and Flash-Lite TTS on Vertex AI, a
 `served_models` exclusion form, one Messages stream block per interleaved thinking block, opt-in
-Claude replay markers on Messages decoding, and public OpenAI Responses and Gemini usage rules for a
-host's own components.
+Claude replay markers on Messages decoding, public OpenAI Responses and Gemini usage rules for a
+host's own components, and structured output on the Gemini and Vertex AI text wire.
 
 ## Library map
 

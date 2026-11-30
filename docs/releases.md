@@ -4,13 +4,14 @@ This page is the concise index from repository releases to their authoritative d
 Release records preserve historical detail; [compatibility.json](../compatibility.json), not a tag
 or this index, is the authority for host adoption and verification status.
 
-The current repository release is `0.88.1`. Records may describe a prepared but unpublished tag;
+The current repository release is `0.89.0`. Records may describe a prepared but unpublished tag;
 their status line remains authoritative for publication state.
 
 ## Current releases
 
 | Release | Current capability | Records |
 |---|---|---|
+| `0.89.0` | `provider-gemini` 1.8.0 and `provider-vertex` 1.5.0 declare `json_schema`: Chat `json_object` and `json_schema` response formats reach the upstream as `responseMimeType` and `responseJsonSchema`, and a `json_schema` format without an object schema is refused; `south-component-conformance` 0.82.2, and every other package takes the Q47 patch | [release](design/2026-11-30-release-0.89.0.md), [design](design/2026-11-30-gemini-structured-output.md) |
 | `0.88.1` | `reference_openai_responses::usage_of` and `reference_gemini::usage_of` are public, so a host's own component applies South's usage rule rather than a copy; `south-component-conformance` 0.82.1, and every package takes the Q47 patch | [release](design/2026-11-26-release-0.88.1.md), [design](design/2026-11-26-public-usage-rules.md) |
 | `0.88.0` | The Messages north codec renders each interleaved thinking block as its own stream block with its own signature (`AnthropicSseState`; `thinking_index` removed), and decodes Claude replay markers when the host opts in (`chat_request_from_anthropic_messages_with`); no package changes identity | [release](design/2026-11-25-release-0.88.0.md), [design](design/2026-11-25-messages-codec-thinking-blocks-and-replay-markers.md) |
 | `0.87.1` | The family catalog covers every world: entries for the 13 speech, 13 image and 4 embeddings families (still optional in `south.family-catalog.v1`); data only, no package changes identity | [release](design/2026-11-25-release-0.87.1.md), [design](design/2026-11-24-family-catalog.md) |
