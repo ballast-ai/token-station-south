@@ -1,6 +1,6 @@
 # Structured output on the Gemini `:generateContent` text wire
 
-Status: proposed.
+Status: implemented in #368 (`6ec7fd0c`); released in 0.89.0.
 
 Date: 2026-11-30
 
