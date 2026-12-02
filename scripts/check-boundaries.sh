@@ -28,12 +28,15 @@ readonly FUZZ_MANIFEST_PATH="$(pwd -P)/fuzz/Cargo.toml"
 readonly FIXTURE_FUZZ_MANIFEST_PATH='/fixture/fuzz/Cargo.toml'
 
 # The feature set is **policy, not a moving target**: south takes rustls +
-# stream and nothing else, so these two lists stay written down here. The
+# socks + stream and nothing else, so these two lists stay written down here.
+# `socks` (0.90.0) carries the explicit, host-configured SOCKS5 proxies of
+# `ProxyConfigV1`; it adds no dependency and the environment is still never
+# read (docs/design/2026-12-03-transport-proxy.md). The
 # *version* is the opposite — it moves every time upstream releases — which is
 # why it is read from Cargo.toml (see `pinned_reqwest_req`) instead of being
 # spelled out a second time in this file.
-readonly REQWEST_DECLARED_FEATURES='["rustls", "stream"]'
-readonly REQWEST_RESOLVED_FEATURES='["__rustls", "__rustls-aws-lc-rs", "__tls", "rustls", "stream"]'
+readonly REQWEST_DECLARED_FEATURES='["rustls", "socks", "stream"]'
+readonly REQWEST_RESOLVED_FEATURES='["__rustls", "__rustls-aws-lc-rs", "__tls", "rustls", "socks", "stream"]'
 
 # Fixtures are frozen inputs: each one encodes the *shape* of a violation, not
 # today's pin. They stay on =0.13.4 after the workspace bumps reqwest, so the

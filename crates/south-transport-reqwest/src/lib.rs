@@ -23,8 +23,13 @@ use south_core::{
 use zeroize::Zeroizing;
 
 mod observation;
+mod proxy;
 pub use observation::TransportObserver;
 use observation::{ConnectionTracker, ObserveContext, ObservedBody};
+use proxy::ProxyReport;
+pub use proxy::{
+    MAX_PROXY_LABEL_BYTES, ProxyAttemptV1, ProxyConfigV1, ProxyFailureV1, ProxySchemeV1,
+};
 pub use south_contracts::MAX_TRANSPORT_TIMEOUT;
 
 /// Explicit bounded timeouts for one dedicated reqwest transport.
@@ -92,19 +97,33 @@ pub struct ReqwestTransportV1 {
     quota_headers: ProviderQuotaHeaderMapV1,
     observer: Option<Arc<dyn TransportObserver>>,
     connections: ConnectionTracker,
+    /// Built with a [`ProxyConfigV1`]: send failures are classified for [`ProxyAttemptV1`].
+    proxied: bool,
 }
 
 impl ReqwestTransportV1 {
     /// Builds one transport with proxies, redirects, retries, referers, and decoding disabled.
     pub fn new(config: ReqwestTransportConfigV1) -> Result<Self, TransportErrorV1> {
-        Self::build_observed(config, None)
+        Self::build_observed(config, None, None)
     }
+
+    /// Builds one transport that routes every connection through `proxy`.
+    ///
+    /// Everything else is hardened exactly as [`Self::new`]; the process environment's proxy
+    /// variables are still never read.
+    pub fn new_with_proxy(
+        config: ReqwestTransportConfigV1,
+        proxy: &ProxyConfigV1,
+    ) -> Result<Self, TransportErrorV1> {
+        Self::build_observed(config, None, Some(proxy))
+    }
+
     fn build_observed(
         config: ReqwestTransportConfigV1,
         observer: Option<Arc<dyn TransportObserver>>,
+        proxy: Option<&ProxyConfigV1>,
     ) -> Result<Self, TransportErrorV1> {
-        let builder = reqwest::Client::builder()
-            .no_proxy()
+        let builder = with_proxy(reqwest::Client::builder(), proxy)?
             .redirect(reqwest::redirect::Policy::none())
             .retry(reqwest::retry::never())
             .referer(false)
@@ -123,6 +142,7 @@ impl ReqwestTransportV1 {
             quota_headers: ProviderQuotaHeaderMapV1::canonical(),
             observer,
             connections: ConnectionTracker::default(),
+            proxied: proxy.is_some(),
         })
     }
 
@@ -147,6 +167,7 @@ impl ReqwestTransportV1 {
             quota_headers,
             observer: self.observer.clone(),
             connections: self.connections.clone(),
+            proxied: self.proxied,
         }
     }
 }
@@ -175,7 +196,7 @@ impl AsyncBinaryHttpTransport for ReqwestTransportV1 {
     ) -> BinaryTransportFutureV1<'a> {
         Box::pin(async move {
             let parts = self
-                .fetch_buffered(request, remaining_timeout, MAX_BINARY_RESPONSE_BODY_BYTES)
+                .fetch_buffered(request, remaining_timeout, MAX_BINARY_RESPONSE_BODY_BYTES, None)
                 .await?;
             BufferedBinaryResponseV1::try_from_parts_with_response_metadata(
                 parts.status,
@@ -196,14 +217,14 @@ impl AsyncBinaryHttpTransport for ReqwestTransportV1 {
 /// the body, so everything up to that point — hardening, the `content-length` pre-check, the
 /// ordered header reads, the streamed body read — is written once in
 /// [`ReqwestTransportV1::fetch_buffered`].
-struct BufferedPartsV1 {
-    status: http::StatusCode,
-    body: Vec<u8>,
-    content_type: Option<String>,
-    retry_after: Option<String>,
-    provider_quota_metadata: ProviderQuotaMetadataV1,
-    response_diagnostics: ResponseDiagnosticsV1,
-    response_transcript: ResponseTranscriptV1,
+pub(crate) struct BufferedPartsV1 {
+    pub(crate) status: http::StatusCode,
+    pub(crate) body: Vec<u8>,
+    pub(crate) content_type: Option<String>,
+    pub(crate) retry_after: Option<String>,
+    pub(crate) provider_quota_metadata: ProviderQuotaMetadataV1,
+    pub(crate) response_diagnostics: ResponseDiagnosticsV1,
+    pub(crate) response_transcript: ResponseTranscriptV1,
 }
 
 impl ReqwestTransportV1 {
@@ -213,7 +234,7 @@ impl ReqwestTransportV1 {
         remaining_timeout: Duration,
     ) -> Result<BufferedHttpResponseV1, TransportErrorV1> {
         let parts =
-            self.fetch_buffered(request, remaining_timeout, MAX_RESPONSE_BODY_BYTES).await?;
+            self.fetch_buffered(request, remaining_timeout, MAX_RESPONSE_BODY_BYTES, None).await?;
 
         BufferedHttpResponseV1::try_from_parts_with_response_metadata(
             parts.status,
@@ -233,11 +254,12 @@ impl ReqwestTransportV1 {
     /// [`MAX_BINARY_RESPONSE_BODY_BYTES`]. It bounds both the declared `content-length` pre-check
     /// and the streamed read, so an oversized body is refused before it is buffered whenever the
     /// upstream declares its length, and mid-read otherwise.
-    async fn fetch_buffered(
+    pub(crate) async fn fetch_buffered(
         &self,
         request: &PreparedHttpRequestV1<'_>,
         remaining_timeout: Duration,
         body_cap: usize,
+        report: Option<&ProxyReport>,
     ) -> Result<BufferedPartsV1, TransportErrorV1> {
         let headers = assemble_headers(request)?;
         let observation = self.observer.as_ref().and_then(|observer| {
@@ -271,7 +293,8 @@ impl ReqwestTransportV1 {
         } else {
             attach_body(builder, request)
         };
-        let response = send_observed(builder, observation.clone()).await?;
+        let response =
+            send_observed(builder, observation.clone(), report.filter(|_| self.proxied)).await?;
 
         if response.status().is_redirection() {
             return Err(TransportErrorV1::RedirectDenied);
@@ -338,13 +361,29 @@ pub struct ReqwestStreamingTransportV1 {
     client: reqwest::Client,
     total_timeout: Option<Duration>,
     quota_headers: ProviderQuotaHeaderMapV1,
+    /// Built with a [`ProxyConfigV1`]: open failures are classified for [`ProxyAttemptV1`].
+    proxied: bool,
 }
 
 impl ReqwestStreamingTransportV1 {
     /// Builds one streaming transport from validated stream timeouts.
     pub fn new(config: StreamTransportConfigV1) -> Result<Self, TransportErrorV1> {
-        let client = reqwest::Client::builder()
-            .no_proxy()
+        Self::build(config, None)
+    }
+
+    /// Builds one streaming transport that routes every connection through `proxy`.
+    pub fn new_with_proxy(
+        config: StreamTransportConfigV1,
+        proxy: &ProxyConfigV1,
+    ) -> Result<Self, TransportErrorV1> {
+        Self::build(config, Some(proxy))
+    }
+
+    fn build(
+        config: StreamTransportConfigV1,
+        proxy: Option<&ProxyConfigV1>,
+    ) -> Result<Self, TransportErrorV1> {
+        let client = with_proxy(reqwest::Client::builder(), proxy)?
             .redirect(reqwest::redirect::Policy::none())
             .retry(reqwest::retry::never())
             .referer(false)
@@ -361,6 +400,7 @@ impl ReqwestStreamingTransportV1 {
             client,
             total_timeout: config.total_timeout(),
             quota_headers: ProviderQuotaHeaderMapV1::canonical(),
+            proxied: proxy.is_some(),
         })
     }
 
@@ -369,12 +409,18 @@ impl ReqwestStreamingTransportV1 {
     /// Shares this one's client, exactly as [`ReqwestTransportV1::with_quota_headers`] does.
     #[must_use]
     pub fn with_quota_headers(&self, quota_headers: ProviderQuotaHeaderMapV1) -> Self {
-        Self { client: self.client.clone(), total_timeout: self.total_timeout, quota_headers }
+        Self {
+            client: self.client.clone(),
+            total_timeout: self.total_timeout,
+            quota_headers,
+            proxied: self.proxied,
+        }
     }
 
-    async fn open_one(
+    pub(crate) async fn open_one(
         &self,
         request: &PreparedHttpRequestV1<'_>,
+        report: Option<&ProxyReport>,
     ) -> Result<OpenedByteStreamV1, StreamOpenErrorV1> {
         let headers = assemble_headers(request)?;
         let mut builder = attach_body(
@@ -384,7 +430,14 @@ impl ReqwestStreamingTransportV1 {
         if let Some(total) = self.total_timeout {
             builder = builder.timeout(total);
         }
-        let response = builder.send().await.map_err(|error| classify_send_error(&error))?;
+        let response = builder.send().await.map_err(|error| {
+            if let Some(report) = report.filter(|_| self.proxied)
+                && let Some(failure) = proxy::classify_send_error(&error)
+            {
+                report.record(failure);
+            }
+            classify_send_error(&error)
+        })?;
 
         if response.status().is_redirection() {
             return Err(TransportErrorV1::RedirectDenied.into());
@@ -433,7 +486,7 @@ impl fmt::Debug for ReqwestStreamingTransportV1 {
 
 impl AsyncStreamingTransport for ReqwestStreamingTransportV1 {
     fn open<'a>(&'a self, request: &'a PreparedHttpRequestV1<'_>) -> StreamingOpenFutureV1<'a> {
-        Box::pin(async move { self.open_one(request).await })
+        Box::pin(async move { self.open_one(request, None).await })
     }
 }
 
@@ -459,26 +512,35 @@ impl TransportPairV1 {
     /// connect timeout, and the read timeout as the idle guard. A host that needs a bounded
     /// streaming total constructs [`ReqwestStreamingTransportV1`] directly instead.
     pub fn try_new(config: ReqwestTransportConfigV1) -> Result<Self, TransportErrorV1> {
-        Self::build_observed(config, None)
+        Self::build_observed(config, None, None)
+    }
+    /// Builds both transports routing every connection through `proxy`, otherwise as
+    /// [`Self::try_new`].
+    pub fn try_new_with_proxy(
+        config: ReqwestTransportConfigV1,
+        proxy: &ProxyConfigV1,
+    ) -> Result<Self, TransportErrorV1> {
+        Self::build_observed(config, None, Some(proxy))
     }
     /// Builds one pair with explicit buffered observation and unchanged client policy.
     pub fn try_new_observed(
         config: ReqwestTransportConfigV1,
         observer: Arc<dyn TransportObserver>,
     ) -> Result<Self, TransportErrorV1> {
-        Self::build_observed(config, Some(observer))
+        Self::build_observed(config, Some(observer), None)
     }
     fn build_observed(
         config: ReqwestTransportConfigV1,
         observer: Option<Arc<dyn TransportObserver>>,
+        proxy: Option<&ProxyConfigV1>,
     ) -> Result<Self, TransportErrorV1> {
-        let buffered = ReqwestTransportV1::build_observed(config, observer)?;
+        let buffered = ReqwestTransportV1::build_observed(config, observer, proxy)?;
         let stream_config = StreamTransportConfigV1::try_new(
             None,
             config.connect_timeout(),
             config.read_timeout(),
         )?;
-        let streaming = ReqwestStreamingTransportV1::new(stream_config)?;
+        let streaming = ReqwestStreamingTransportV1::build(stream_config, proxy)?;
         Ok(Self { buffered, streaming })
     }
 }
@@ -829,6 +891,7 @@ fn optional_quota_metadata(headers: &HeaderMap, name: &str) -> Option<String> {
 async fn send_observed(
     builder: reqwest::RequestBuilder,
     observation: Option<ObserveContext>,
+    report: Option<&ProxyReport>,
 ) -> Result<reqwest::Response, TransportErrorV1> {
     if let Some(context) = &observation {
         context.event("south_send_start");
@@ -846,6 +909,11 @@ async fn send_observed(
         Err(error) => {
             if let Some(context) = &observation {
                 context.event("south_send_error");
+            }
+            if let Some(report) = report
+                && let Some(failure) = proxy::classify_send_error(&error)
+            {
+                report.record(failure);
             }
             Err(classify_send_error(&error))
         }
@@ -894,6 +962,18 @@ async fn read_bounded_body_observed(
         context.event("south_body_complete");
     }
     Ok(body)
+}
+
+/// Applies the proxy policy: exactly the host's proxy, or none; never the environment's.
+fn with_proxy(
+    builder: reqwest::ClientBuilder,
+    proxy: Option<&ProxyConfigV1>,
+) -> Result<reqwest::ClientBuilder, TransportErrorV1> {
+    let builder = builder.no_proxy();
+    Ok(match proxy {
+        Some(proxy) => builder.proxy(proxy.to_reqwest()?),
+        None => builder,
+    })
 }
 
 fn classify_send_error(error: &reqwest::Error) -> TransportErrorV1 {

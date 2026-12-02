@@ -36,6 +36,7 @@
           "__rustls-aws-lc-rs",
           "__tls",
           "rustls",
+          "socks",
           "stream"
         ]
       },

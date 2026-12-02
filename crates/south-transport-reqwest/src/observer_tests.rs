@@ -43,7 +43,7 @@ async fn mock_headers_and_body_are_separate_and_bytes_preserved() {
     let builder = client
         .post(format!("http://{address}/mock"))
         .body(reqwest::Body::wrap(ObservedBody::new(body, context.clone())));
-    let response = send_observed(builder, Some(context.clone())).await.unwrap();
+    let response = send_observed(builder, Some(context.clone()), None).await.unwrap();
     assert!(sink.0.lock().unwrap().iter().any(|(s, _)| *s == "south_headers_ready"));
     assert!(!sink.0.lock().unwrap().iter().any(|(s, _)| *s == "south_body_first_chunk"));
     release.send(()).unwrap();
@@ -91,7 +91,7 @@ async fn missing_observer_keeps_response_bytes() {
         .retry(reqwest::retry::never())
         .build()
         .unwrap();
-    let r = send_observed(c.get(format!("http://{addr}")), None).await.unwrap();
+    let r = send_observed(c.get(format!("http://{addr}")), None, None).await.unwrap();
     assert_eq!(r.status().as_u16(), 503);
     assert_eq!(read_bounded_body_observed(r, 100, None).await.unwrap(), b"err");
     server.await.unwrap();
@@ -111,7 +111,8 @@ async fn response_limit_never_becomes_success() {
     let c = reqwest::Client::builder().no_proxy().timeout(Duration::from_secs(2)).build().unwrap();
     let sink = Arc::new(Capture::default());
     let context = ObserveContext::new("req_mock".into(), sink.clone());
-    let r = send_observed(c.get(format!("http://{addr}")), Some(context.clone())).await.unwrap();
+    let r =
+        send_observed(c.get(format!("http://{addr}")), Some(context.clone()), None).await.unwrap();
     assert!(read_bounded_body_observed(r, 3, Some(context)).await.is_err());
     assert!(!sink.0.lock().unwrap().iter().any(|(s, _)| *s == "south_body_complete"));
     server.await.unwrap();
@@ -150,13 +151,14 @@ async fn keepalive_reuse_is_distinguished_from_new_client() {
     for id in ["one", "two"] {
         let context = ObserveContext::new(id.into(), sink.clone()).with_tracker(tracker.clone());
         let response =
-            send_observed(client.get(format!("http://{addr}")), Some(context)).await.unwrap();
+            send_observed(client.get(format!("http://{addr}")), Some(context), None).await.unwrap();
         assert_eq!(read_bounded_body(response, 100).await.unwrap(), b"ok");
     }
     let fresh =
         reqwest::Client::builder().no_proxy().timeout(Duration::from_secs(2)).build().unwrap();
     let context = ObserveContext::new("fresh".into(), sink.clone()).with_tracker(tracker);
-    let response = send_observed(fresh.get(format!("http://{addr}")), Some(context)).await.unwrap();
+    let response =
+        send_observed(fresh.get(format!("http://{addr}")), Some(context), None).await.unwrap();
     assert_eq!(read_bounded_body(response, 100).await.unwrap(), b"ok");
     server.await.unwrap();
     let rows = sink.0.lock().unwrap().clone();
