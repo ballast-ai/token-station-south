@@ -1,6 +1,6 @@
 # Host-configured proxies on the reqwest transport
 
-Status: implemented on branch `feat/transport-proxy`; ships with release 0.90.0.
+Status: implemented in #370 (`03c2bf86`); released in 0.90.0.
 
 Date: 2026-12-03
 
