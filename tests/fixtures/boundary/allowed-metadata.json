@@ -25,7 +25,7 @@
           "path": null,
           "req": "=0.13.4",
           "uses_default_features": false,
-          "features": ["stream", "rustls"]
+          "features": ["stream", "socks", "rustls"]
         }
       ]
     },
@@ -49,6 +49,7 @@
           "__rustls-aws-lc-rs",
           "__tls",
           "rustls",
+          "socks",
           "stream"
         ]
       }
