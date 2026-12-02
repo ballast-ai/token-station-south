@@ -238,7 +238,10 @@ funding transactions, and tenant-facing decisions.
 The reqwest transport accepts only the prepared method, URL, body, headers, auth material, and
 timeouts supplied through contracts. Reserved-header checks, declared secret redaction, bounded
 quota capture, disabled redirects, and explicit proxy behavior prevent ambient policy from leaking
-into an execution.
+into an execution. A host may build a transport with one explicit proxy (`ProxyConfigV1`); the process
+environment's proxy variables are never read, and a `ProxyAttemptV1` reports whether a failure happened while
+connecting through that proxy, before any request byte was sent
+([design](docs/design/2026-12-03-transport-proxy.md)).
 
 See [Security](SECURITY.md), the
 [provider-runtime design](docs/design/2026-08-21-provider-runtime.md), and the
