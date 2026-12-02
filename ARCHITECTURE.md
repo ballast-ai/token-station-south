@@ -251,8 +251,8 @@ threat and ownership decisions.
 ## Host integration rules
 
 Hosts that consume `south-transport-reqwest` keep its reqwest node aligned with the host's primary
-stack at the repository-pinned version. The unified feature set includes `rustls-tls` and `stream`
-and excludes `default-tls`, `native-tls`, `cookies`, and `system-proxy`. Unrelated pre-existing
+stack at the repository-pinned version. The unified feature set includes `rustls-tls`, `socks` and
+`stream` and excludes `default-tls`, `native-tls`, `cookies`, and `system-proxy`. Unrelated pre-existing
 reqwest versions gain no new dependents.
 
 During migration a kernel crate may re-export South types under legacy Rust paths, but it must not
