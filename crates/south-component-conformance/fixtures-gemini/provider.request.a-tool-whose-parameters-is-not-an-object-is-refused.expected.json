@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "capability",
+    "http_status": 400,
+    "message": "tools[1].parameters must be a JSON object schema; the Gemini dialect sends it as parameters or parametersJsonSchema"
+  }
+}

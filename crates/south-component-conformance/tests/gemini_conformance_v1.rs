@@ -169,6 +169,12 @@ fn the_shipped_pack_still_carries_every_decided_behaviour() {
         "provider.request.json-object-sets-the-response-mime-type",
         "provider.request.json-schema-is-sent-as-response-json-schema",
         "provider.request.json-schema-without-an-object-schema-is-refused",
+        // Tool parameter schemas (record `2026-12-04-gemini-tool-parameter-schemas.md` §3).
+        "provider.request.tool-schema-with-exclusive-bounds-is-sent-as-parameters-json-schema",
+        "provider.request.exclusive-bounds-inside-array-items-move-the-tool-when-streaming",
+        "provider.request.json-schema-only-keywords-move-their-own-tool",
+        "provider.request.typed-keywords-and-keyword-like-names-keep-parameters",
+        "provider.request.a-tool-whose-parameters-is-not-an-object-is-refused",
     ] {
         assert!(names.contains(required), "the pack lost `{required}`");
     }

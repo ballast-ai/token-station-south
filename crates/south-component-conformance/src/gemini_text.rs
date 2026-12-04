@@ -332,6 +332,91 @@ fn insert_response_format(
     Ok(())
 }
 
+/// The keywords both typed `Schema` messages define: Vertex's and the Gemini API's
+/// `functionDeclarations[].parameters` (record `docs/design/2026-12-04-gemini-tool-parameter-schemas.md`
+/// §2, D2). Vertex also defines `additionalProperties`, `ref` and `defs`; the Gemini API does not, so a
+/// schema using them takes the JSON Schema field on both, and the two packages keep one body.
+const TYPED_SCHEMA_KEYWORDS: &[&str] = &[
+    "type",
+    "format",
+    "title",
+    "description",
+    "nullable",
+    "enum",
+    "items",
+    "minItems",
+    "maxItems",
+    "properties",
+    "required",
+    "minProperties",
+    "maxProperties",
+    "minimum",
+    "maximum",
+    "minLength",
+    "maxLength",
+    "pattern",
+    "example",
+    "anyOf",
+    "propertyOrdering",
+    "default",
+];
+
+/// The declaration field that carries a tool's parameter schema (record D1).
+///
+/// The typed `parameters` field is protobuf JSON: a key its `Schema` message does not define fails the
+/// whole request (`Unknown name "exclusiveMinimum"`). So a schema that fits it stays there, byte for
+/// byte as before, and any other schema goes, unchanged, to `parametersJsonSchema`, the field for JSON
+/// Schema. The two are mutually exclusive, so a declaration carries exactly one. The schema is never
+/// rewritten (D3). A value that is not an object fits neither field and is refused (D4); the message
+/// names the tool, not the schema.
+fn parameters_carrier(index: usize, schema: &Value) -> ComponentResultV1<&'static str> {
+    let Some(root) = schema.as_object() else {
+        return Err(capability(format!(
+            "tools[{index}].parameters must be a JSON object schema; the Gemini dialect sends it as \
+             parameters or parametersJsonSchema"
+        )));
+    };
+    Ok(if fits_typed_schema(root) { "parameters" } else { "parametersJsonSchema" })
+}
+
+/// Whether every schema node uses only [`TYPED_SCHEMA_KEYWORDS`], with a single-string `type`.
+///
+/// Only schema positions are walked: the root, the values under `properties`, an object `items` and
+/// the entries of `anyOf`. The values of `enum`, `default`, `example`, `required` and
+/// `propertyOrdering` are data and property names are names, so neither is read as a keyword. A
+/// subschema of a shape the typed message cannot hold (a boolean schema, an array `items`) does not
+/// fit.
+fn fits_typed_schema(root: &Map<String, Value>) -> bool {
+    let mut pending = vec![root];
+    while let Some(node) = pending.pop() {
+        for (keyword, value) in node {
+            if !TYPED_SCHEMA_KEYWORDS.contains(&keyword.as_str()) {
+                return false;
+            }
+            let subschemas: Vec<&Value> = match keyword.as_str() {
+                "type" if !value.is_string() => return false,
+                "properties" => match value.as_object() {
+                    Some(properties) => properties.values().collect(),
+                    None => return false,
+                },
+                "items" => vec![value],
+                "anyOf" => match value.as_array() {
+                    Some(entries) => entries.iter().collect(),
+                    None => return false,
+                },
+                _ => continue,
+            };
+            for subschema in subschemas {
+                match subschema.as_object() {
+                    Some(object) => pending.push(object),
+                    None => return false,
+                }
+            }
+        }
+    }
+    true
+}
+
 fn body_of(request: &ChatRequest) -> ComponentResultV1<Value> {
     let (system, contents) = conversation_of(request)?;
     let mut body = Map::new();
@@ -368,24 +453,20 @@ fn body_of(request: &ChatRequest) -> ComponentResultV1<Value> {
     // Gemini has a NONE mode, but withholding the declarations says the same
     // thing to every model version, so `none` drops both.
     if request.tool_choice != Some(ToolChoice::None) && !request.tools.is_empty() {
-        body.insert(
-            "tools".to_owned(),
-            json!([{
-                "functionDeclarations": request
-                    .tools
-                    .iter()
-                    .map(|tool| {
-                        let mut declaration = Map::new();
-                        declaration.insert("name".to_owned(), json!(tool.name));
-                        if let Some(description) = &tool.description {
-                            declaration.insert("description".to_owned(), json!(description));
-                        }
-                        declaration.insert("parameters".to_owned(), tool.parameters.clone());
-                        Value::Object(declaration)
-                    })
-                    .collect::<Vec<_>>()
-            }]),
-        );
+        let mut declarations = Vec::with_capacity(request.tools.len());
+        for (index, tool) in request.tools.iter().enumerate() {
+            let mut declaration = Map::new();
+            declaration.insert("name".to_owned(), json!(tool.name));
+            if let Some(description) = &tool.description {
+                declaration.insert("description".to_owned(), json!(description));
+            }
+            declaration.insert(
+                parameters_carrier(index, &tool.parameters)?.to_owned(),
+                tool.parameters.clone(),
+            );
+            declarations.push(Value::Object(declaration));
+        }
+        body.insert("tools".to_owned(), json!([{ "functionDeclarations": declarations }]));
     }
     if let Some(mode) = match request.tool_choice.as_ref() {
         Some(ToolChoice::Auto) => Some(json!({"mode": "AUTO"})),
@@ -1056,5 +1137,111 @@ mod tests {
             event,
             StreamEvent::Finish { finish_reason: Some(FinishReason::Length), .. }
         )));
+    }
+
+    // -- tool parameter schemas (record `2026-12-04-gemini-tool-parameter-schemas.md`) --
+
+    fn carrier(schema: &Value) -> &'static str {
+        parameters_carrier(0, schema).expect("an object schema has a carrier")
+    }
+
+    /// A value of the shape each typed keyword takes.
+    fn typed_value(keyword: &str) -> Value {
+        match keyword {
+            "type" => json!("object"),
+            "format" | "title" | "description" | "pattern" => json!("x"),
+            "nullable" => json!(true),
+            "enum" | "required" | "propertyOrdering" => json!(["a"]),
+            "items" => json!({"type": "string"}),
+            "properties" => json!({"a": {"type": "string"}}),
+            "anyOf" => json!([{"type": "string"}, {"type": "integer"}]),
+            "example" | "default" => json!({"a": "b"}),
+            _ => json!(1),
+        }
+    }
+
+    #[test]
+    fn every_typed_keyword_keeps_the_typed_field_at_the_root_and_nested() {
+        for keyword in TYPED_SCHEMA_KEYWORDS {
+            let schema = json!({ *keyword: typed_value(keyword) });
+            assert_eq!(carrier(&schema), "parameters", "`{keyword}` at the root");
+            let nested = json!({"type": "object", "properties": {"p": schema}});
+            assert_eq!(carrier(&nested), "parameters", "`{keyword}` under properties");
+        }
+    }
+
+    #[test]
+    fn a_keyword_the_typed_message_does_not_define_moves_the_tool_wherever_it_is() {
+        for keyword in [
+            "exclusiveMinimum",
+            "exclusiveMaximum",
+            "$schema",
+            "$ref",
+            "$defs",
+            "ref",
+            "defs",
+            "additionalProperties",
+            "const",
+            "oneOf",
+            "allOf",
+            "not",
+            "examples",
+            "multipleOf",
+            "uniqueItems",
+            "property_ordering",
+        ] {
+            let leaf = json!({"type": "number", keyword: 0});
+            for schema in [
+                json!({"type": "object", keyword: 0}),
+                json!({"type": "object", "properties": {"p": leaf}}),
+                json!({"type": "array", "items": leaf}),
+                json!({"anyOf": [{"type": "string"}, leaf]}),
+                json!({"type": "object", "properties": {"o": {"type": "object", "properties": {"p": leaf}}}}),
+            ] {
+                assert_eq!(carrier(&schema), "parametersJsonSchema", "`{keyword}` in {schema}");
+            }
+        }
+    }
+
+    #[test]
+    fn shapes_the_typed_message_cannot_hold_move_the_tool() {
+        for schema in [
+            json!({"type": ["string", "null"]}),
+            json!({"type": "object", "properties": {"p": true}}),
+            json!({"type": "object", "properties": []}),
+            json!({"type": "array", "items": [{"type": "string"}]}),
+            json!({"anyOf": {"type": "string"}}),
+            json!({"anyOf": [false]}),
+        ] {
+            assert_eq!(carrier(&schema), "parametersJsonSchema", "{schema}");
+        }
+    }
+
+    #[test]
+    fn names_and_data_that_look_like_keywords_are_not_read_as_keywords() {
+        let schema = json!({
+            "type": "object",
+            "properties": {
+                "exclusiveMinimum": {"type": "number"},
+                "$ref": {"type": "string", "enum": ["oneOf", "$defs"], "default": {"const": 1},
+                         "example": {"exclusiveMaximum": 1}},
+            },
+            "required": ["exclusiveMinimum", "$ref"],
+            "propertyOrdering": ["$ref", "exclusiveMinimum"],
+        });
+        assert_eq!(carrier(&schema), "parameters");
+    }
+
+    #[test]
+    fn a_non_object_schema_is_refused_by_tool_index_without_echoing_it() {
+        for schema in
+            [json!(true), json!(null), json!([{"type": "object"}]), json!("secret-schema")]
+        {
+            let error = parameters_carrier(3, &schema).expect_err("no carrier holds a non-object");
+            assert_eq!(error.code, ErrorCode::Capability);
+            assert_eq!(error.http_status, 400);
+            assert!(error.message.starts_with("tools[3].parameters "), "{}", error.message);
+            assert!(!error.message.contains("secret-schema"), "{}", error.message);
+        }
     }
 }

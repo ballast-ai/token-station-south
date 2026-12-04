@@ -245,6 +245,8 @@ fn the_shipped_pack_still_carries_every_decided_behaviour() {
         "provider.stream.thinking-exhausted-single-terminal-frame",
         // Structured output (record `2026-11-30-gemini-structured-output.md` §3).
         "provider.request.json-schema-is-sent-as-response-json-schema",
+        // Tool parameter schemas (record `2026-12-04-gemini-tool-parameter-schemas.md` §3).
+        "provider.request.tool-schema-with-exclusive-bounds-is-sent-as-parameters-json-schema",
         // SF27, which was found on Vertex.
         "provider.stream.vertex-intermediate-usage-metadata-carries-no-counts",
         "provider.stream.intermediate-counts-are-progress-not-usage",

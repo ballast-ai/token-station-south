@@ -1,0 +1,76 @@
+{
+  "provider_config": {
+    "provider": "vertex-ai",
+    "base_url": "https://us-central1-aiplatform.googleapis.com",
+    "auth": "provider_api_key",
+    "declared": {
+      "project_id": "test-project",
+      "region": "us-central1"
+    },
+    "models": [
+      {
+        "model": "gemini-2.5-pro",
+        "tool": true,
+        "vision": true,
+        "json_schema": true,
+        "context_window": 1000000,
+        "supported_parameters": [
+          "stop",
+          "temperature",
+          "top_p"
+        ]
+      }
+    ]
+  },
+  "chat_request": {
+    "model": "gemini-2.5-pro",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Set the ratio to one half."
+      }
+    ],
+    "tools": [
+      {
+        "name": "get_weather",
+        "description": "Look up weather",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "city": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "city"
+          ]
+        }
+      },
+      {
+        "name": "set_ratio",
+        "description": "Set a ratio strictly between 0 and 1",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "options": {
+              "type": "object",
+              "properties": {
+                "ratio": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "exclusiveMaximum": 1
+                }
+              },
+              "required": [
+                "ratio"
+              ]
+            }
+          },
+          "required": [
+            "options"
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,6 +1,7 @@
 # Tool parameter schemas on the Gemini `:generateContent` text wire
 
-Status: design, awaiting review. Not implemented.
+Status: Q1 and Q2 decided as recommended (lv, 2026-12-04); implemented. The live checks (§6.2) are
+still to run, and gate the release.
 
 Date: 2026-12-04
 
@@ -10,7 +11,7 @@ Origin: Token Station production, 2026-12-04 11:14 (UTC+8). A streamed Chat Comp
 `vertex-ai` row was answered `400 INVALID_ARGUMENT` by Vertex: `Unknown name "exclusiveMinimum"` and
 `Unknown name "exclusiveMaximum"` under `tools[0].function_declarations[34|35|38|42].parameters`. Three
 requests in the same ten minutes failed the same way. Server requirement record:
-`token-station-server` `docs/plans/2026-12-04-Gemini工具参数Schema兼容修复需求.md` (`17895b8a6`).
+`token-station-server` commit `17895b8a6`, `docs/plans/` (the Gemini tool-parameter schema requirement).
 
 ## 1. Problem
 
@@ -94,11 +95,12 @@ Why not move every tool to `parametersJsonSchema`:
   Google designed for JSON Schema. Neither direction makes a working request fail.
 
 **Walking the schema.** Keywords are checked only at schema positions: the root, each value under
-`properties`, `items` (object, or each entry if an array), each entry of `anyOf`, and an object
-`additionalProperties`. The values of `enum`, `default`, `example`, `required` and `propertyOrdering`
-are data, and property names are names: a property called `exclusiveMinimum` does not move its tool.
-The walk stops at the first key outside the set. Recursion depth is bounded by the body size limit
-the host already applies; the walk is iterative so a deep schema cannot overflow the guest stack.
+`properties`, an object `items`, and each entry of `anyOf` (the typed message nests schemas nowhere
+else; `additionalProperties` is outside the set, so it moves the tool before its value matters). The
+values of `enum`, `default`, `example`, `required` and `propertyOrdering` are data, and property names
+are names: a property called `exclusiveMinimum` does not move its tool. A subschema of a shape the
+typed message cannot hold (a boolean schema, an array-form `items`, a `properties` that is not an
+object) moves the tool. The walk stops at the first key outside the set and keeps its own stack.
 
 ### D2 — the typed keywords are the intersection of the two upstreams
 
@@ -191,7 +193,8 @@ packages take the Q47 patch. No runtime, contract or kernel tuple moves; release
   on `parameters`.
 - `provider.request.a-tool-whose-parameters-is-not-an-object-is-refused`: 400 `capability`, the message
   names `tools[1]`, the schema text is absent.
-- Responses and Messages requests through the north codec reach the same declarations.
+- Responses and Messages need no case of their own: their codecs decode tools into the same IR
+  `ToolDef` with `parameters` unchanged, and the package only ever sees the IR.
 
 `fixtures-vertex` gets the exclusive-bounds case so the Vertex pack exercises it on its own route.
 Unit tests on the classifier cover every typed keyword (stays) and each listed non-typed keyword
@@ -224,11 +227,11 @@ gateway against the test projects, and the V4 production check after deploy.
 
 ## 7. Questions for review
 
-- **Q1 — intersection or per-package keyword sets?** Recommended: the intersection (D2). One rule and
+- **Q1 — intersection or per-package keyword sets?** Decided (lv, 2026-12-04): the intersection (D2). One rule and
   one body; costs moving Vertex tools with `additionalProperties` / `ref` / `defs` to the JSON carrier.
   Per-package sets keep those Vertex bodies unchanged but split the two packages' bodies for the first
   time on this wire.
-- **Q2 — enforcement.** Recommended: D5 (carry, record, do not claim enforcement). The requirement
+- **Q2 — enforcement.** Decided (lv, 2026-12-04): D5 (carry, record, do not claim enforcement). The requirement
   record's "parsing is not proof of constraint" is consistent with this; refusing every schema whose
   constraints the model might not honour would refuse most tool schemas on every family.
 - **Q3 — live-check credentials.** Who provides the Vertex test project and the Gemini API key for §6.2.
