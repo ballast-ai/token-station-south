@@ -1,7 +1,8 @@
 # Tool parameter schemas on the Gemini `:generateContent` text wire
 
-Status: Q1 and Q2 decided as recommended (lv, 2026-12-04); implemented. The live checks (§6.2) are
-still to run, and gate the release.
+Status: Q1 and Q2 decided as recommended (lv, 2026-12-04); implemented in #372 (`537e63fd`); released
+in 0.91.0. The live checks (§6.2) have not run yet: lv moved them to after the host deployment
+(2026-12-04).
 
 Date: 2026-12-04
 
@@ -200,7 +201,10 @@ packages take the Q47 patch. No runtime, contract or kernel tuple moves; release
 Unit tests on the classifier cover every typed keyword (stays) and each listed non-typed keyword
 (moves), at the root and nested. Existing tool fixtures stay byte-identical.
 
-### 6.2 Live, before release (synthetic requests only, test projects, not production)
+### 6.2 Live, after host deployment (synthetic requests only, test projects, not production)
+
+Planned before the release; lv moved it to after the host deployment (2026-12-04). If V3 or V4
+comes back refused, the change ships as a patch release.
 
 Sent directly to Vertex `v1` and to the Gemini API `v1beta`, on the incident model and one Gemini 2.5
 model, streaming and not:

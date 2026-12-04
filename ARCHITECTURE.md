@@ -23,11 +23,11 @@ The dependency direction is one way: hosts consume South. South never depends on
 
 ## Current versions
 
-The current repository release is `0.90.0`.
+The current repository release is `0.91.0`.
 
 | Version line | Packages |
 |---|---|
-| `0.90.0` | Workspace-versioned runtime and host-facing crates |
+| `0.91.0` | Workspace-versioned runtime and host-facing crates |
 | `0.57.0` | `south-contracts` |
 | `0.66.0` | `south-provider-api` |
 | `0.82.3` | `south-component-conformance` |
