@@ -464,7 +464,9 @@ fn the_manifest_declares_transcription_at_1_1_0() {
     // (`public_usage_rules_retire_every_published_088_package_identity`).
     // Published as 1.4.1 with 0.88.1; the structured-output round made it 1.4.2
     // (`structured_output_retires_every_published_0881_package_identity`).
-    assert_eq!(manifest.version, "1.4.2");
+    // Published as 1.4.2 with 0.89.0 and 0.90.0; the tool-schema round made it 1.4.3
+    // (`tool_parameter_schemas_retire_every_published_0890_package_identity`).
+    assert_eq!(manifest.version, "1.4.3");
     // Published as 1.1.3 with 0.79.0; the 0.80.0 round made it 1.1.4
     // (`veo_spelling_and_durationless_asr_retire_every_published_079_package_identity`).
     // Published as 1.1.4 with 0.80.0; the 0.81.0 round made it 1.2.0
@@ -483,7 +485,9 @@ fn the_manifest_declares_transcription_at_1_1_0() {
     // (`public_usage_rules_retire_every_published_088_package_identity`).
     // Published as 1.4.1 with 0.88.1; the structured-output round made it 1.4.2
     // (`structured_output_retires_every_published_0881_package_identity`).
-    assert_eq!(REFERENCE.metadata().version, "1.4.2");
+    // Published as 1.4.2 with 0.89.0 and 0.90.0; the tool-schema round made it 1.4.3
+    // (`tool_parameter_schemas_retire_every_published_0890_package_identity`).
+    assert_eq!(REFERENCE.metadata().version, "1.4.3");
     assert!(manifest.capabilities.contains("transcribe"));
     assert!(!manifest.capabilities.contains("translate"));
     // Release 0.81.0 raised every speech package (served_models); 0.87.0 raised this one

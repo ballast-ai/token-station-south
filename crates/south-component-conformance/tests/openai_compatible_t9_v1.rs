@@ -749,7 +749,9 @@ fn the_t9_families_retire_the_patch_identity() {
     // (`public_usage_rules_retire_every_published_088_package_identity`).
     // Published as 2.14.4 with 0.88.1; the structured-output round made it 2.14.5
     // (`structured_output_retires_every_published_0881_package_identity`).
-    assert_eq!(manifest.version, "2.14.5");
+    // Published as 2.14.5 with 0.89.0 and 0.90.0; the tool-schema round made it 2.14.6
+    // (`tool_parameter_schemas_retire_every_published_0890_package_identity`).
+    assert_eq!(manifest.version, "2.14.6");
     assert_eq!(OpenAiCompatibleReferenceV1.metadata().version, manifest.version);
     // 2.13.0 declares `request_facts.reasoning_cap` and `cap_overhead` (Bailian thinking cap record
     // §4), first parsed by 0.76.0.

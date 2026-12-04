@@ -1049,7 +1049,7 @@ impl ProviderComponentV1 for OpenAiCompatibleReferenceV1 {
     fn metadata(&self) -> ComponentMetadataV1 {
         ComponentMetadataV1 {
             name: "provider-openai-compatible".to_owned(),
-            version: "2.14.5".to_owned(),
+            version: "2.14.6".to_owned(),
             api_version: PROVIDER_WORLD.to_owned(),
         }
     }
