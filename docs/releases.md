@@ -4,13 +4,14 @@ This page is the concise index from repository releases to their authoritative d
 Release records preserve historical detail; [compatibility.json](../compatibility.json), not a tag
 or this index, is the authority for host adoption and verification status.
 
-The current repository release is `0.90.0`. Records may describe a prepared but unpublished tag;
+The current repository release is `0.91.0`. Records may describe a prepared but unpublished tag;
 their status line remains authoritative for publication state.
 
 ## Current releases
 
 | Release | Current capability | Records |
 |---|---|---|
+| `0.91.0` | `provider-gemini` 1.8.1 and `provider-vertex` 1.5.1 send each tool's parameters schema as `parameters` when every keyword fits the typed `Schema` and as `parametersJsonSchema`, unchanged, otherwise (`exclusiveMinimum`, `$ref`, `const` and the like no longer fail the whole request), and refuse a tool whose parameters is not a JSON object; `south-component-conformance` 0.82.3, and every other package takes the Q47 patch | [release](design/2026-12-04-release-0.91.0.md), [design](design/2026-12-04-gemini-tool-parameter-schemas.md) |
 | `0.90.0` | `south-transport-reqwest` builds a transport, streaming transport or transport pair through one host-configured proxy (`http`, `https`, `socks5`, `socks5h`; `ProxyConfigV1`), and `ProxyAttemptV1` reports a failure that happened while connecting through the proxy (`PROXY_CONNECT_FAILED`, `PROXY_AUTH_FAILED`) so a host can move to its next proxy; no package changes identity | [release](design/2026-12-03-release-0.90.0.md) |
 | `0.89.0` | `provider-gemini` 1.8.0 and `provider-vertex` 1.5.0 declare `json_schema`: Chat `json_object` and `json_schema` response formats reach the upstream as `responseMimeType` and `responseJsonSchema`, and a `json_schema` format without an object schema is refused; `south-component-conformance` 0.82.2, and every other package takes the Q47 patch | [release](design/2026-11-30-release-0.89.0.md), [design](design/2026-11-30-gemini-structured-output.md) |
 | `0.88.1` | `reference_openai_responses::usage_of` and `reference_gemini::usage_of` are public, so a host's own component applies South's usage rule rather than a copy; `south-component-conformance` 0.82.1, and every package takes the Q47 patch | [release](design/2026-11-26-release-0.88.1.md), [design](design/2026-11-26-public-usage-rules.md) |
