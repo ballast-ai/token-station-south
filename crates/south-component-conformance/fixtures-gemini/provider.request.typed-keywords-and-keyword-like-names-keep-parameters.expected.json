@@ -1,0 +1,100 @@
+{
+  "method": "POST",
+  "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-pro:generateContent",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "auth": {
+    "scheme": "header",
+    "name": "x-goog-api-key",
+    "secret": "provider_api_key"
+  },
+  "body": {
+    "contents": [
+      {
+        "role": "user",
+        "parts": [
+          {
+            "text": "Use the tool."
+          }
+        ]
+      }
+    ],
+    "tools": [
+      {
+        "functionDeclarations": [
+          {
+            "name": "typed_only",
+            "description": "Every keyword both typed Schemas define",
+            "parameters": {
+              "type": "object",
+              "title": "Args",
+              "description": "The arguments",
+              "properties": {
+                "exclusiveMinimum": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "default": 0.5,
+                  "example": 0.25
+                },
+                "const": {
+                  "type": "string",
+                  "enum": [
+                    "oneOf",
+                    "$ref",
+                    "exclusiveMaximum"
+                  ],
+                  "format": "enum",
+                  "nullable": true
+                },
+                "tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 8,
+                    "pattern": "^[a-z]+$"
+                  },
+                  "minItems": 1,
+                  "maxItems": 4
+                },
+                "meta": {
+                  "type": "object",
+                  "properties": {
+                    "k": {
+                      "type": "string"
+                    }
+                  },
+                  "minProperties": 1,
+                  "maxProperties": 3
+                },
+                "either": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "integer"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "exclusiveMinimum",
+                "const"
+              ],
+              "propertyOrdering": [
+                "exclusiveMinimum",
+                "const",
+                "tags",
+                "meta",
+                "either"
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

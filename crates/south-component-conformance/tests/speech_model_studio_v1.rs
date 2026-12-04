@@ -109,8 +109,10 @@ fn the_model_studio_speech_families_join_their_packages() {
     // (`public_usage_rules_retire_every_published_088_package_identity`).
     // Published as 1.4.1 with 0.88.1; the structured-output round made it 1.4.2
     // (`structured_output_retires_every_published_0881_package_identity`).
-    assert_eq!(qwen["version"], "1.4.2");
-    assert_eq!(QwenSpeechReferenceV1.metadata().version, "1.4.2");
+    // Published as 1.4.2 with 0.89.0 and 0.90.0; the tool-schema round made it 1.4.3
+    // (`tool_parameter_schemas_retire_every_published_0890_package_identity`).
+    assert_eq!(qwen["version"], "1.4.3");
+    assert_eq!(QwenSpeechReferenceV1.metadata().version, "1.4.3");
     assert_eq!(qwen["providers"], json!([BAILIAN_QWEN_SPEECH, BAILIAN_SPEECH_SYNTHESIZER]));
     assert_eq!(
         qwen["served_models"][BAILIAN_SPEECH_SYNTHESIZER],
@@ -139,8 +141,10 @@ fn the_model_studio_speech_families_join_their_packages() {
     // (`public_usage_rules_retire_every_published_088_package_identity`).
     // Published as 1.2.3 with 0.88.1; the structured-output round made it 1.2.4
     // (`structured_output_retires_every_published_0881_package_identity`).
-    assert_eq!(minimax["version"], "1.2.4");
-    assert_eq!(MiniMaxSpeechReferenceV1.metadata().version, "1.2.4");
+    // Published as 1.2.4 with 0.89.0 and 0.90.0; the tool-schema round made it 1.2.5
+    // (`tool_parameter_schemas_retire_every_published_0890_package_identity`).
+    assert_eq!(minimax["version"], "1.2.5");
+    assert_eq!(MiniMaxSpeechReferenceV1.metadata().version, "1.2.5");
     assert_eq!(minimax["providers"], json!([MINIMAX_SPEECH, BAILIAN_MINIMAX_SPEECH]));
     assert_eq!(
         minimax["served_models"][BAILIAN_MINIMAX_SPEECH],
