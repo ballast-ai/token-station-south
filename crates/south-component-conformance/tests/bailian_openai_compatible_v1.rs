@@ -341,7 +341,9 @@ fn the_manifest_declares_the_family_and_its_reasoning_cap() {
     // (`structured_output_retires_every_published_0881_package_identity`).
     // Published as 2.14.5 with 0.89.0 and 0.90.0; the tool-schema round made it 2.14.6
     // (`tool_parameter_schemas_retire_every_published_0890_package_identity`).
-    assert_eq!(manifest.version, "2.14.6");
+    // Published as 2.14.6 with 0.91.0; the toolchain round made it 2.14.7
+    // (`toolchain_197_retires_every_published_0910_package_identity`).
+    assert_eq!(manifest.version, "2.14.7");
     assert_eq!(OpenAiCompatibleReferenceV1.metadata().version, manifest.version);
     // `forwarded_client_policy_headers` needs a runtime that reads it, first parsed by 0.83.0.
     assert_eq!(manifest.compatibility.south_runtime, "0.83.0");

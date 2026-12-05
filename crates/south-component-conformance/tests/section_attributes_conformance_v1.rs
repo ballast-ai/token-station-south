@@ -133,7 +133,9 @@ fn the_gmi_package_declares_its_organization_id_as_a_section_attribute() {
     // (`structured_output_retires_every_published_0881_package_identity`).
     // Published as 0.37.7 with 0.89.0 and 0.90.0; the tool-schema round made it 0.37.8
     // (`tool_parameter_schemas_retire_every_published_0890_package_identity`).
-    assert_eq!(manifest.version, "0.37.8");
+    // Published as 0.37.8 with 0.91.0; the toolchain round made it 0.37.9
+    // (`toolchain_197_retires_every_published_0910_package_identity`).
+    assert_eq!(manifest.version, "0.37.9");
     let wire = serde_json::to_value(manifest.credentials.as_ref().unwrap()).unwrap();
     assert_eq!(
         wire,
