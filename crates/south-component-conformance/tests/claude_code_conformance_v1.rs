@@ -258,7 +258,9 @@ fn the_manifest_declares_the_two_families_with_the_native_values() {
     // (`structured_output_retires_every_published_0881_package_identity`).
     // Published as 1.4.14 with 0.89.0 and 0.90.0; the tool-schema round made it 1.4.15
     // (`tool_parameter_schemas_retire_every_published_0890_package_identity`).
-    assert_eq!(manifest.version, "1.4.15");
+    // Published as 1.4.15 with 0.91.0; the toolchain round made it 1.4.16
+    // (`toolchain_197_retires_every_published_0910_package_identity`).
+    assert_eq!(manifest.version, "1.4.16");
     // `immutable_request_headers` needed 0.67.0 (`ComponentManifestV1` refuses unknown fields); from
     // 1.3.0 `north_request_passthrough` `messages` and `forwarded_client_headers` need 0.73.0
     // (record `2026-10-17-messages-passthrough-and-count-tokens.md` §8.1); from 1.4.0
@@ -376,7 +378,9 @@ fn immutable_request_headers_retire_the_published_1_2_0_identity() {
     // (`structured_output_retires_every_published_0881_package_identity`).
     // Published as 1.4.14 with 0.89.0 and 0.90.0; the tool-schema round made it 1.4.15
     // (`tool_parameter_schemas_retire_every_published_0890_package_identity`).
-    assert_eq!(manifest.version, "1.4.15");
+    // Published as 1.4.15 with 0.91.0; the toolchain round made it 1.4.16
+    // (`toolchain_197_retires_every_published_0910_package_identity`).
+    assert_eq!(manifest.version, "1.4.16");
     assert_eq!(AnthropicReferenceV1.metadata().version, manifest.version);
 }
 
