@@ -6,7 +6,7 @@ resolver = "2"
 edition = "2024"
 license = "Apache-2.0"
 repository = "https://github.com/GlimpseEngine/token-station-south"
-rust-version = "1.96"
+rust-version = "1.97"
 version = "0.91.0"
 
 [workspace.dependencies]
@@ -31,7 +31,7 @@ token-station-protocol = { version = "0.7.0", git = "https://github.com/ballast-
 tokio = "1.52.3"
 tokio-util = "0.7.18"
 url = "2.5.4"
-wasmtime = { version = "49", default-features = false, features = [
+wasmtime = { version = "51.0.1", default-features = false, features = [
     "runtime",
     "component-model",
     "cranelift",
@@ -42,8 +42,8 @@ wasmtime = { version = "49", default-features = false, features = [
     # rejection path. Production loads binary .wasm without WAT.
     "wat",
 ] }
-wasmtime-wasi = "49"
-wasmtime-wasi-io = { version = "49", default-features = false, features = ["std"] }
+wasmtime-wasi = "51.0.1"
+wasmtime-wasi-io = { version = "51.0.1", default-features = false, features = ["std"] }
 wit-parser = "0.263"
 zeroize = "1.8.2"
 

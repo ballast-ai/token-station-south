@@ -13,7 +13,7 @@ contributors do not need a sibling checkout.
 
 ## Required Rust baseline
 
-- Rust edition 2024, MSRV 1.96, exact toolchain 1.96.0.
+- Rust edition 2024, MSRV 1.97, exact toolchain 1.97.0.
 - `rustfmt` uses stable options only. The upstream standards' `imports_granularity` and
   `group_imports` recommendations are intentionally omitted because they still require nightly,
   while the same standards prohibit nightly production toolchains.

@@ -108,10 +108,8 @@ fn go_duration_ceil_secs(raw: &str) -> Option<i64> {
             (MILLIS_PER_HOUR, after)
         } else if let Some(after) = after_number.strip_prefix('m') {
             (MILLIS_PER_MINUTE, after)
-        } else if let Some(after) = after_number.strip_prefix('s') {
-            (MILLIS_PER_SECOND, after)
         } else {
-            return None;
+            (MILLIS_PER_SECOND, after_number.strip_prefix('s')?)
         };
         total_millis = total_millis.checked_add(whole_millis(value * unit_millis)?)?;
         rest = after_unit;

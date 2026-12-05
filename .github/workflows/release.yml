@@ -35,7 +35,7 @@ jobs:
           fetch-depth: 0
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
         with:
-          toolchain: 1.96.0
+          toolchain: 1.97.0
           # The components are wasm32-wasip2 guests built as child cargo
           # invocations, exactly as in ci.yml.
           targets: wasm32-wasip2
