@@ -4,13 +4,14 @@ This page is the concise index from repository releases to their authoritative d
 Release records preserve historical detail; [compatibility.json](../compatibility.json), not a tag
 or this index, is the authority for host adoption and verification status.
 
-The current repository release is `0.92.0`. Records may describe a prepared but unpublished tag;
+The current repository release is `0.93.0`. Records may describe a prepared but unpublished tag;
 their status line remains authoritative for publication state.
 
 ## Current releases
 
 | Release | Current capability | Records |
 |---|---|---|
+| `0.93.0` | `provider-gemini` 1.8.3 and `provider-vertex` 1.5.3 read a blocked prompt (`promptFeedback.blockReason`, no candidate) instead of refusing it as a protocol error: with token counts it is an ordinary response with one empty choice finishing `content_filter`, billed from those counts; without any count it is refused as `content_policy` 400, never a zero. `provider-adapter.wit` `parse-response` states the rule; `south-component-conformance` 0.82.5, `south-provider-api` 0.66.1, and every other package takes the Q47 patch | [release](design/2026-12-07-release-0.93.0.md), [design](design/2026-12-07-gemini-blocked-prompt.md) |
 | `0.92.0` | The component runtime moves to wasmtime 51.0.1 and the toolchain to rustc 1.97 (MSRV 1.97), which clears the 14 wasmtime 49 advisories (RUSTSEC-2026-0633 to 0648) and, with zstd 0.14 in the compilation cache, the three zstd advisories; no behaviour changes; `south-component-conformance` 0.82.4, and every package takes the Q47 patch because rustc writes its version into each component | [release](design/2026-12-05-release-0.92.0.md) |
 | `0.91.0` | `provider-gemini` 1.8.1 and `provider-vertex` 1.5.1 send each tool's parameters schema as `parameters` when every keyword fits the typed `Schema` and as `parametersJsonSchema`, unchanged, otherwise (`exclusiveMinimum`, `$ref`, `const` and the like no longer fail the whole request), and refuse a tool whose parameters is not a JSON object; `south-component-conformance` 0.82.3, and every other package takes the Q47 patch | [release](design/2026-12-04-release-0.91.0.md), [design](design/2026-12-04-gemini-tool-parameter-schemas.md) |
 | `0.90.0` | `south-transport-reqwest` builds a transport, streaming transport or transport pair through one host-configured proxy (`http`, `https`, `socks5`, `socks5h`; `ProxyConfigV1`), and `ProxyAttemptV1` reports a failure that happened while connecting through the proxy (`PROXY_CONNECT_FAILED`, `PROXY_AUTH_FAILED`) so a host can move to its next proxy; no package changes identity | [release](design/2026-12-03-release-0.90.0.md) |
