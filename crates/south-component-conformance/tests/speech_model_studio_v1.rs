@@ -113,8 +113,10 @@ fn the_model_studio_speech_families_join_their_packages() {
     // (`tool_parameter_schemas_retire_every_published_0890_package_identity`).
     // Published as 1.4.3 with 0.91.0; the toolchain round made it 1.4.4
     // (`toolchain_197_retires_every_published_0910_package_identity`).
-    assert_eq!(qwen["version"], "1.4.4");
-    assert_eq!(QwenSpeechReferenceV1.metadata().version, "1.4.4");
+    // Published as 1.4.4 with 0.92.0; the blocked-prompt round made it 1.4.5
+    // (`blocked_prompt_retires_every_published_0920_package_identity`).
+    assert_eq!(qwen["version"], "1.4.5");
+    assert_eq!(QwenSpeechReferenceV1.metadata().version, "1.4.5");
     assert_eq!(qwen["providers"], json!([BAILIAN_QWEN_SPEECH, BAILIAN_SPEECH_SYNTHESIZER]));
     assert_eq!(
         qwen["served_models"][BAILIAN_SPEECH_SYNTHESIZER],
@@ -147,8 +149,10 @@ fn the_model_studio_speech_families_join_their_packages() {
     // (`tool_parameter_schemas_retire_every_published_0890_package_identity`).
     // Published as 1.2.5 with 0.91.0; the toolchain round made it 1.2.6
     // (`toolchain_197_retires_every_published_0910_package_identity`).
-    assert_eq!(minimax["version"], "1.2.6");
-    assert_eq!(MiniMaxSpeechReferenceV1.metadata().version, "1.2.6");
+    // Published as 1.2.6 with 0.92.0; the blocked-prompt round made it 1.2.7
+    // (`blocked_prompt_retires_every_published_0920_package_identity`).
+    assert_eq!(minimax["version"], "1.2.7");
+    assert_eq!(MiniMaxSpeechReferenceV1.metadata().version, "1.2.7");
     assert_eq!(minimax["providers"], json!([MINIMAX_SPEECH, BAILIAN_MINIMAX_SPEECH]));
     assert_eq!(
         minimax["served_models"][BAILIAN_MINIMAX_SPEECH],

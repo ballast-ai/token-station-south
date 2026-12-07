@@ -1,0 +1,8 @@
+{
+  "error": {
+    "code": "content_policy",
+    "http_status": 400,
+    "message": "the upstream blocked the prompt and reported no token usage",
+    "provider_message": "blockReason SAFETY"
+  }
+}

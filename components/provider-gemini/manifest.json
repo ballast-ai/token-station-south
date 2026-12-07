@@ -1,6 +1,6 @@
 {
   "name": "provider-gemini",
-  "version": "1.8.2",
+  "version": "1.8.3",
   "api_version": "provider-adapter-v2",
   "providers": [
     "gemini"

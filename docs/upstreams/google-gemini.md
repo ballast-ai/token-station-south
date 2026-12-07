@@ -79,6 +79,15 @@ Related records: [Gemini provider component](../design/2026-08-22-gemini-provide
   compile is refused with `400 INVALID_ARGUMENT`. Gemini 2.0 needs an explicit `propertyOrdering`. Combining
   structured output with function calling is a preview for Gemini 3 and later. Not yet verified against live
   traffic.
+- **Blocked prompts** (references read 2026-12-07; record `2026-12-07-gemini-blocked-prompt.md` §2). A prompt the
+  upstream blocks is answered HTTP 200 with `promptFeedback.blockReason` set and no candidate ("If set, the prompt was
+  blocked and no candidates are returned"); an unblocked prompt has an empty `promptFeedback`. Gemini API reasons:
+  `BLOCK_REASON_UNSPECIFIED`, `SAFETY`, `OTHER`, `BLOCKLIST`, `PROHIBITED_CONTENT`, `IMAGE_SAFETY`. Vertex reasons:
+  `BLOCKED_REASON_UNSPECIFIED`, `SAFETY`, `OTHER`, `BLOCKLIST`, `PROHIBITED_CONTENT`, `MODEL_ARMOR`, `IMAGE_SAFETY`,
+  `JAILBREAK`; Vertex's safety-filter guide lists `BLOCKED_REASON_UNSPECIFIED` among the reasons a prompt was
+  blocked. Vertex's example carries prompt counts (`{"promptTokenCount": 7, "totalTokenCount": 7}`), but a Vertex
+  response seen in production on 2026-11-25 carried `usageMetadata` with only `trafficType`. On a stream Vertex
+  sends `promptFeedback` only in the first chunk. Neither reference says whether a blocked prompt is billed.
 
 ## 4. Embeddings
 
