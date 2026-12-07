@@ -41,8 +41,8 @@
 use serde_json::{Value, json};
 use south_component_conformance::{ProviderComponentV1, reference_gemini::GeminiReferenceV1};
 use token_station_protocol::{
-    ChatRequest, ChatResponse, ErrorCode, ErrorEnvelope, HttpRequestDescriptor, HttpResponseParts,
-    ProviderConfig, StreamEvent,
+    ChatRequest, ChatResponse, Content, ErrorCode, ErrorEnvelope, FinishReason,
+    HttpRequestDescriptor, HttpResponseParts, ProviderConfig, StreamEvent,
 };
 
 const MODEL: &str = "gemini-2.5-flash";
@@ -292,6 +292,152 @@ fn a_2xx_without_candidates_is_a_protocol_error() {
         assert_protocol(parse(&body), "has no candidates");
     }
     assert!(parse(&body_with_usage(&usage(3, 1))).is_ok());
+}
+
+// ── Response: a blocked prompt (design record 2026-12-07-gemini-blocked-prompt.md) ──
+
+/// A prompt the upstream blocked: `promptFeedback.blockReason`, no candidate.
+fn blocked(reason: &Value, meta: Option<Value>) -> Value {
+    let mut body = json!({
+        "promptFeedback": {"blockReason": reason, "blockReasonMessage": "PROMPT ECHO 42"},
+        "modelVersion": "gemini-2.5-pro",
+    });
+    if let Some(meta) = meta {
+        body["usageMetadata"] = meta;
+    }
+    body
+}
+
+/// The refusal a blocked prompt without token counts gets: the upstream refused on content
+/// grounds, so 400 `content_policy`, and nothing the upstream wrote in free text reaches it.
+fn assert_blocked_without_usage(result: Result<ChatResponse, ErrorEnvelope>, reason: &str) {
+    let error = result.expect_err("a blocked prompt without token counts");
+    assert_eq!(error.code, ErrorCode::ContentPolicy, "{}", error.message);
+    assert_eq!(error.http_status, 400);
+    assert!(error.message.contains("blocked the prompt"), "{}", error.message);
+    assert_eq!(error.provider_message.as_deref(), Some(format!("blockReason {reason}").as_str()));
+    for text in [Some(error.message.as_str()), error.provider_message.as_deref()] {
+        assert!(!text.unwrap_or_default().contains("PROMPT ECHO"), "{text:?}");
+    }
+}
+
+#[test]
+fn a_blocked_prompt_with_token_counts_is_a_content_filtered_answer_billed_at_those_counts() {
+    // Google's own example of a blocked prompt: no `candidates` key, prompt counts only.
+    let counts = json!({"promptTokenCount": 7, "totalTokenCount": 7, "trafficType": "ON_DEMAND"});
+    for reason in [
+        "PROHIBITED_CONTENT",
+        "SAFETY",
+        "OTHER",
+        "JAILBREAK",
+        // Vertex lists this as a reason a prompt was blocked, and so does its example.
+        "BLOCKED_REASON_UNSPECIFIED",
+        "BLOCK_REASON_UNSPECIFIED",
+        // A reason added after this record is still a structured block signal.
+        "A_REASON_NOT_YET_DOCUMENTED",
+    ] {
+        for candidates in [None, Some(Value::Null), Some(json!([]))] {
+            let mut body = blocked(&json!(reason), Some(counts.clone()));
+            if let Some(candidates) = candidates.clone() {
+                body["candidates"] = candidates;
+            }
+            let answer = parse(&body).unwrap_or_else(|error| panic!("{reason}: {error:?}"));
+            assert_eq!(answer.model, "gemini-2.5-pro");
+            assert_eq!(answer.choices.len(), 1, "{reason}");
+            let choice = &answer.choices[0];
+            assert_eq!(choice.finish_reason, Some(FinishReason::ContentFilter), "{reason}");
+            assert_eq!(choice.message.content, None, "{reason}");
+            assert!(choice.message.tool_calls.is_empty(), "{reason}");
+            assert_eq!(
+                (answer.usage.input_tokens, answer.usage.output_tokens),
+                (7, 0),
+                "{reason} {candidates:?}"
+            );
+        }
+    }
+    // An explicit zero report is the upstream's own zero, not a gap.
+    let zero = parse(&blocked(&json!("SAFETY"), Some(usage(0, 0)))).unwrap();
+    assert_eq!((zero.usage.input_tokens, zero.usage.output_tokens), (0, 0));
+}
+
+#[test]
+fn a_blocked_prompt_without_token_counts_is_a_content_policy_refusal_never_a_zero() {
+    // The production shape (server requirement record 2026-12-04): `usageMetadata` carries only
+    // `trafficType`.
+    for meta in
+        [None, Some(Value::Null), Some(json!({})), Some(json!({"trafficType": "ON_DEMAND"}))]
+    {
+        assert_blocked_without_usage(parse(&blocked(&json!("SAFETY"), meta)), "SAFETY");
+    }
+    let mut empty_list = blocked(&json!("OTHER"), Some(json!({"trafficType": "ON_DEMAND"})));
+    empty_list["candidates"] = json!([]);
+    assert_blocked_without_usage(parse(&empty_list), "OTHER");
+}
+
+#[test]
+fn a_blocked_prompt_whose_counts_are_wrong_stays_a_protocol_error() {
+    // Counts that are there but do not add up are contradictory evidence, not missing evidence.
+    let cases = [
+        (json!({"promptTokenCount": 7, "totalTokenCount": 9}), "lacks candidatesTokenCount"),
+        (
+            json!({"promptTokenCount": 7, "candidatesTokenCount": 0, "totalTokenCount": 9}),
+            "totalTokenCount does not equal",
+        ),
+        (json!({"promptTokenCount": 7}), "lacks a valid promptTokenCount or totalTokenCount"),
+        (json!({"totalTokenCount": 7}), "lacks a valid promptTokenCount or totalTokenCount"),
+        (json!({"promptTokenCount": "7", "totalTokenCount": 7}), "lacks a valid promptTokenCount"),
+        (json!({"cachedContentTokenCount": 3}), "lacks a valid promptTokenCount"),
+        (json!("ON_DEMAND"), "must carry usageMetadata"),
+    ];
+    for (meta, names) in cases {
+        assert_protocol(parse(&blocked(&json!("SAFETY"), Some(meta))), names);
+    }
+    assert!(parse(&blocked(&json!("SAFETY"), Some(usage(7, 0)))).is_ok());
+}
+
+#[test]
+fn without_a_structured_block_reason_a_missing_candidate_stays_a_protocol_error() {
+    // HTTP 200, a missing candidate, an empty `promptFeedback` or a reason that is not a non-empty
+    // string is not a block signal.
+    let feedbacks = [
+        json!({}),
+        json!({"blockReason": ""}),
+        json!({"blockReason": null}),
+        json!({"blockReason": 3}),
+        json!({"blockReasonMessage": "blocked"}),
+        json!("SAFETY"),
+    ];
+    for feedback in feedbacks {
+        for meta in [usage(7, 0), json!({"trafficType": "ON_DEMAND"})] {
+            let body = json!({"promptFeedback": feedback, "usageMetadata": meta});
+            assert_protocol(parse(&body), "has no candidates");
+        }
+    }
+    // A candidates value that is not a list is malformed whatever the feedback says.
+    let mut not_a_list = blocked(&json!("SAFETY"), Some(usage(7, 0)));
+    not_a_list["candidates"] = json!({});
+    assert_protocol(parse(&not_a_list), "has no candidates");
+    assert!(parse(&blocked(&json!("SAFETY"), Some(usage(7, 0)))).is_ok());
+}
+
+#[test]
+fn a_candidate_wins_over_a_block_reason_and_a_blocked_answer_keeps_its_own_usage() {
+    // A prompt that was not blocked has a candidate; a stray block reason beside it changes nothing.
+    let mut answered = body_with_usage(&usage(3, 1));
+    answered["promptFeedback"] = json!({"blockReason": "SAFETY"});
+    let answer = parse(&answered).unwrap();
+    assert_eq!(answer.choices[0].finish_reason, Some(FinishReason::Stop));
+    assert_eq!(answer.choices[0].message.content, Some(Content::Text("hi".to_owned())));
+    // An answer blocked after generation: a candidate with no content and a safety finish. Its
+    // usage, output included, is what the upstream reported.
+    let output_blocked = json!({
+        "candidates": [{"finishReason": "SAFETY"}],
+        "usageMetadata": usage(5, 4),
+    });
+    let answer = parse(&output_blocked).unwrap();
+    assert_eq!(answer.choices[0].finish_reason, Some(FinishReason::ContentFilter));
+    assert_eq!(answer.choices[0].message.content, None);
+    assert_eq!((answer.usage.input_tokens, answer.usage.output_tokens), (5, 4));
 }
 
 #[test]
@@ -606,4 +752,16 @@ fn the_terminal_usage_metadata_is_held_to_the_non_streaming_arithmetic() {
     // No usageMetadata at all is no usage event, never a zero, and no error.
     assert_eq!(usage_events(&run(&[terminal_chunk(None)]).unwrap()), 0);
     assert_eq!(usage_events(&run(&[terminal_chunk(Some(usage(10, 5)))]).unwrap()), 1);
+}
+
+#[test]
+fn a_streamed_blocked_prompt_is_not_recognized_yet_and_ends_without_a_terminal() {
+    // Phase 1 of the blocked-prompt record covers the non-streaming parse only. A stream whose only
+    // chunk is a blocked prompt yields no events and no terminal, so the host refuses it for want
+    // of usage evidence, as before. When streaming is taken up this test changes on purpose.
+    let chunk = json!({
+        "promptFeedback": {"blockReason": "SAFETY"},
+        "usageMetadata": {"promptTokenCount": 7, "totalTokenCount": 7},
+    });
+    assert_eq!(run(&[chunk]).unwrap(), Vec::<StreamEvent>::new());
 }

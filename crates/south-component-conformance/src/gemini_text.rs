@@ -820,6 +820,69 @@ impl StreamParserV1 for GeminiSseParser {
 
 // -- response and errors ------------------------------------------------------
 
+/// A prompt the upstream blocked, read from a 2xx without a candidate (design record
+/// `2026-12-07-gemini-blocked-prompt.md`). `None` when the body carries no block signal, so the
+/// caller keeps its protocol error.
+///
+/// The signal is structural: `promptFeedback.blockReason` is a non-empty string and `candidates`
+/// is absent, `null` or an empty list (a non-list value is malformed, not a block). Both
+/// references say a blocked prompt has a `blockReason` and no candidate, and an unblocked one an
+/// empty `promptFeedback`; Vertex lists `BLOCKED_REASON_UNSPECIFIED` among the reasons a prompt
+/// was blocked, so no value is excluded. HTTP 200, a missing candidate, an empty `promptFeedback`
+/// or an error message alone are not a signal.
+///
+/// - With token counts the block is an answer: no content, a content-filter finish, and the usage
+///   read by the same strict [`usage_of`] as any response, so the host settles it exactly.
+/// - With no count at all (no `usageMetadata`, or one holding none of the counts in
+///   [`STREAM_USAGE_COUNTS`]; `trafficType` alone is not a count) the usage
+///   is unknown, and usage is funds evidence: never a zero. The upstream refused on content
+///   grounds, so the result is a `content_policy` refusal, which a host must not retry and must
+///   not settle at zero.
+/// - Counts that are present but wrong stay the protocol error [`usage_of`] reports.
+///
+/// Neither result carries `blockReasonMessage` or anything else the upstream wrote in free text.
+fn blocked_prompt(raw: &Value) -> Option<ComponentResultV1<ChatResponse>> {
+    let reason =
+        raw["promptFeedback"]["blockReason"].as_str().filter(|reason| !reason.is_empty())?;
+    let candidates = &raw["candidates"];
+    if !(candidates.is_null() || candidates.as_array().is_some_and(Vec::is_empty)) {
+        return None;
+    }
+    let meta = &raw["usageMetadata"];
+    let carries_a_count = meta.as_object().is_none_or(|object| {
+        STREAM_USAGE_COUNTS.iter().any(|key| object.get(*key).is_some_and(|value| !value.is_null()))
+    });
+    if meta.is_null() || !carries_a_count {
+        let mut refusal = ErrorEnvelope::new(
+            ErrorCode::ContentPolicy,
+            400,
+            "the upstream blocked the prompt and reported no token usage",
+        );
+        // The reason is an enum value, not upstream free text, and it is what an operator needs.
+        refusal.provider_message = Some(format!("blockReason {reason}"));
+        return Some(Err(refusal));
+    }
+    Some(usage_of(meta).map(|usage| ChatResponse {
+        id: String::new(),
+        model: raw["modelVersion"].as_str().unwrap_or_default().to_owned(),
+        choices: vec![Choice {
+            index: 0,
+            stop_sequence: None,
+            message: Message {
+                role: Role::Assistant,
+                content: None,
+                tool_calls: Vec::new(),
+                tool_call_id: None,
+                name: None,
+                extensions: Extensions::new(),
+            },
+            finish_reason: Some(FinishReason::ContentFilter),
+        }],
+        usage,
+        extensions: Extensions::new(),
+    }))
+}
+
 /// Reads a 2xx response.
 pub fn parse_response(parts: &HttpResponseParts) -> ComponentResultV1<ChatResponse> {
     let raw: Value = serde_json::from_str(&parts.body).map_err(|_| {
@@ -831,7 +894,9 @@ pub fn parse_response(parts: &HttpResponseParts) -> ComponentResultV1<ChatRespon
         ));
     }
     let Some(candidate) = raw["candidates"].as_array().and_then(|list| list.first()) else {
-        return Err(provider_protocol_error("the upstream 2xx response has no candidates"));
+        return blocked_prompt(&raw).unwrap_or_else(|| {
+            Err(provider_protocol_error("the upstream 2xx response has no candidates"))
+        });
     };
 
     let mut text: Vec<&str> = Vec::new();

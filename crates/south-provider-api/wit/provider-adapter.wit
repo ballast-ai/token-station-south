@@ -120,6 +120,15 @@ interface provider-adapter {
     /// The one exception is a package whose manifest declares
     /// `usage_evidence: absent` (its upstream never reports tokens): its usage
     /// is all zero, it emits no usage event, and the host never reads either.
+    ///
+    /// A 2xx that carries the upstream's own structured signal that it refused
+    /// the request on content grounds, but no usage, is refused as
+    /// `content_policy` (400) instead: the refusal is known, the usage is not.
+    /// It is never a zero and never a retry. A host must not settle it at zero
+    /// or try another upstream; it keeps the exchange for review and may tell
+    /// the caller the request was refused on content grounds. With exact usage
+    /// the same refusal is an ordinary response whose choice finishes with
+    /// `content_filter` (design record 2026-12-07-gemini-blocked-prompt.md).
     parse-response: func(response-parts: json) -> result<json, json>;
 
     /// `chunk`: raw bounded body bytes -> `list<protocol::StreamEvent>` (json).

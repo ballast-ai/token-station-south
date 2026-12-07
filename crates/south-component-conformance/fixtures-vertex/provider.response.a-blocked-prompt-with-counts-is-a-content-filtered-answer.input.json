@@ -1,0 +1,7 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "{\"promptFeedback\": {\"blockReason\": \"PROHIBITED_CONTENT\", \"blockReasonMessage\": \"The prompt was blocked.\"}, \"usageMetadata\": {\"promptTokenCount\": 7, \"totalTokenCount\": 7, \"trafficType\": \"ON_DEMAND\"}, \"modelVersion\": \"gemini-2.5-pro\"}"
+}
