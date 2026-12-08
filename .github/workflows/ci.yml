@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, ci/verify-wasm-release-artifacts]
   schedule:
     - cron: "17 3 * * 1"
 
@@ -196,7 +196,7 @@ jobs:
       # Stage the exact WASM that the tests above judged together with its passing reports.
       - name: Stage validated component packages
         id: stage_components
-        if: github.repository == 'ballast-ai/token-station-south' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.repository == 'ballast-ai/token-station-south' && github.event_name == 'push' && github.ref == 'refs/heads/ci/verify-wasm-release-artifacts'
         run: >-
           python3 scripts/release_index.py stage-ci-artifact
           --dist "$RUNNER_TEMP/south-release-ci"
