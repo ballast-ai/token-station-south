@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """The machine-readable release index (host-zero-vendor-boundary §9) and the digest-stability check (§8.6).
 
-Four subcommands, all used by .github/workflows/release.yml:
+Subcommands used by the CI and release workflows:
 
   generate           Reads the staged archives (and gate 2 reports) and catalogs in a dist directory,
                      cross-checks them against components/*/manifest.json and catalogs/*.json, and
                      writes south-release-index.json.
+  stage-ci-artifact  Packages the WASM and gate 2 reports produced by the component tests, checks
+                     them with the release index generator, and writes a CI artifact directory.
   previous-tag       Reads release tag names on stdin and prints the latest one earlier than --current.
   compare            Fails when a package keeps its version between two indexes but its component.wasm
                      or its manifest.json changed: the version must bump (§8.6, §13.6). Also fails
@@ -24,8 +26,10 @@ import argparse
 import hashlib
 import json
 import re
+import shutil
 import sys
 import tarfile
+import tempfile
 import tomllib
 from pathlib import Path
 
@@ -377,6 +381,38 @@ def render(index: dict) -> str:
     return json.dumps(index, indent=2, ensure_ascii=False) + "\n"
 
 
+def stage_ci_artifact(dist: Path, gate2_reports: Path) -> dict:
+    """Stage tested components in the release layout and expose them only after validation."""
+    cargo_toml = Path("Cargo.toml")
+    tag = f"v{workspace_version(cargo_toml)}"
+    components = Path("components")
+    catalogs = Path("catalogs")
+
+    if dist.exists():
+        raise ReleaseIndexError(f"CI artifact directory already exists: {dist}")
+    with tempfile.TemporaryDirectory(prefix=f".{dist.name}-", dir=dist.parent) as temporary:
+        staged = Path(temporary)
+        for manifest in sorted(components.glob("*/manifest.json")):
+            component = manifest.parent
+            name = component.name
+            wasm = component / "target/wasm32-wasip2/release" / f"{name.replace('-', '_')}.wasm"
+            try:
+                with tarfile.open(staged / archive_name(name, tag), "w:gz") as archive:
+                    archive.add(manifest, arcname="manifest.json", recursive=False)
+                    archive.add(wasm, arcname="component.wasm", recursive=False)
+                shutil.copyfile(gate2_reports / f"{name}.gate2.json", staged / gate2_report_name(name, tag))
+            except FileNotFoundError as error:
+                raise ReleaseIndexError(f"missing CI artifact input: {error.filename}") from error
+
+        for catalog in sorted(catalogs.glob("*.json")):
+            shutil.copyfile(catalog, staged / catalog_name(catalog.stem, tag))
+
+        index = generate(staged, components, tag, cargo_toml, Path("compatibility.json"), require_gate2_reports=True)
+        (staged / INDEX_FILE).write_text(render(index), encoding="utf-8")
+        staged.rename(dist)
+    return index
+
+
 def parse_tag(tag: str) -> tuple[int, int, int] | None:
     match = RELEASE_TAG.match(tag.strip())
     return tuple(int(part) for part in match.groups()) if match else None
@@ -521,6 +557,10 @@ def main(argv: list[str] | None = None) -> int:
         help="refuse a package with no gate 2 report instead of recording null",
     )
 
+    stage = commands.add_parser("stage-ci-artifact", help="package and validate the component CI outputs")
+    stage.add_argument("--dist", type=Path, required=True, help="a new directory for the validated CI artifact")
+    stage.add_argument("--gate2-reports", type=Path, required=True, help="the directory written by the component tests")
+
     prev = commands.add_parser("previous-tag", help="print the latest release tag earlier than --current")
     prev.add_argument("--current", required=True)
 
@@ -549,6 +589,9 @@ def main(argv: list[str] | None = None) -> int:
             output = args.output or args.dist / INDEX_FILE
             output.write_text(render(index), encoding="utf-8")
             print(f"wrote {output} ({len(index['packages'])} packages, {len(index['catalogs'])} catalogs)")
+        elif args.command == "stage-ci-artifact":
+            index = stage_ci_artifact(args.dist, args.gate2_reports)
+            print(f"staged {args.dist} ({len(index['packages'])} packages, {len(index['catalogs'])} catalogs)")
         elif args.command == "declared-runtimes":
             groups = declared_runtimes(args.root, workspace_version(args.cargo_toml))
             for runtime, packages in groups.items():

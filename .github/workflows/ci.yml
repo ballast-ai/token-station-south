@@ -190,7 +190,25 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Component tests
         if: github.event_name != 'pull_request' || github.base_ref == 'main'
+        env:
+          SOUTH_GATE2_REPORT_DIR: ${{ runner.temp }}/south-gate2-reports
         run: cargo nextest run -p south-component-conformance -p south-provider-runtime --all-features -E "$(python3 scripts/ci_scope.py --component-filter)"
+      # Stage the exact WASM that the tests above judged together with its passing reports.
+      - name: Stage validated component packages
+        id: stage_components
+        if: github.repository == 'ballast-ai/token-station-south' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: >-
+          python3 scripts/release_index.py stage-ci-artifact
+          --dist "$RUNNER_TEMP/south-release-ci"
+          --gate2-reports "$RUNNER_TEMP/south-gate2-reports"
+      - name: Upload validated component packages
+        if: steps.stage_components.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: south-release-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/south-release-ci
+          if-no-files-found: error
+          retention-days: 30
       # The declared-runtime discipline (boundary record §13.6): every package's
       # south_runtime is the oldest runtime it needs, and each package is loaded under
       # exactly that runtime's release tag. release.yml runs the same check on the

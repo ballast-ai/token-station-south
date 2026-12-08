@@ -9,6 +9,7 @@ import contextlib
 import hashlib
 import io
 import json
+import subprocess
 import sys
 import tarfile
 import tempfile
@@ -326,6 +327,70 @@ class GenerateTest(unittest.TestCase):
         self.assertEqual(code, 0)
         written = (root / "dist" / "south-release-index.json").read_text(encoding="utf-8")
         self.assertEqual(json.loads(written)["packages"][0]["name"], "provider-gemini")
+
+
+class StageCiArtifactTest(unittest.TestCase):
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.ws = Workspace(Path(tmp.name))
+        self.candidate = self.ws.root / "candidate"
+        self.reports = self.ws.root / "reports"
+        self.reports.mkdir()
+        self.package = "provider-gemini"
+        self.wasm = b"\0asm-component"
+        manifest = provider_manifest(self.package)
+        self.manifest = self.ws.add(manifest, self.wasm)
+        self.report = self.ws.add_report(manifest, self.manifest, self.wasm)
+        self.report_path = self.reports / f"{self.package}.gate2.json"
+        self.report_path.write_bytes(self.report)
+        self.catalog = self.ws.add_catalog()
+        component = self.ws.components / self.package
+        self.built_wasm = component / "target/wasm32-wasip2/release/provider_gemini.wasm"
+        self.built_wasm.parent.mkdir(parents=True)
+        self.built_wasm.write_bytes(self.wasm)
+
+    def stage(self) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [
+                sys.executable,
+                str(Path(release_index.__file__).resolve()),
+                "stage-ci-artifact",
+                "--dist", str(self.candidate),
+                "--gate2-reports", str(self.reports),
+            ],
+            cwd=self.ws.root,
+            capture_output=True,
+            text=True,
+        )
+
+    def test_stages_the_tested_bytes_and_release_metadata(self) -> None:
+        result = self.stage()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        archive = self.candidate / release_index.archive_name(self.package, TAG)
+        report = self.candidate / release_index.gate2_report_name(self.package, TAG)
+        catalog = self.candidate / release_index.catalog_name("model-catalog", TAG)
+        index_file = self.candidate / release_index.INDEX_FILE
+        self.assertCountEqual(self.candidate.iterdir(), [archive, report, catalog, index_file])
+        self.assertEqual(release_index.read_archive(archive), {"manifest.json": self.manifest, "component.wasm": self.wasm})
+        self.assertEqual(report.read_bytes(), self.report)
+        self.assertEqual(catalog.read_bytes(), self.catalog)
+        index = json.loads(index_file.read_bytes())
+        self.assertEqual(index["packages"][0]["component_sha256"], hashlib.sha256(self.wasm).hexdigest())
+
+    def test_refuses_a_missing_gate_two_report(self) -> None:
+        self.report_path.unlink()
+        result = self.stage()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(self.report_path.name, result.stderr)
+        self.assertFalse(self.candidate.exists())
+
+    def test_refuses_wasm_that_differs_from_the_tested_bytes(self) -> None:
+        self.built_wasm.write_bytes(b"\0asm-changed")
+        result = self.stage()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("component_sha256", result.stderr)
+        self.assertFalse(self.candidate.exists())
 
 
 class CatalogGenerateTest(unittest.TestCase):
