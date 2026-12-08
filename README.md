@@ -137,5 +137,8 @@ cargo machete
 (cd fuzz && cargo machete)
 ```
 
-Release workflows add component builds, gate reports, declared-runtime checks, release-index
-generation, and digest comparison. Those checks do not replace this local matrix.
+Before pushing a release tag, wait for a successful main CI run on the exact commit and
+confirm it uploaded its component artifact. A tag release verifies that run's WASM packages,
+gate 2 reports, catalogs, and release index before checking the declared runtimes and digest
+stability. The artifact is retained for 30 days. If a partial CI rerun left the latest attempt
+without an artifact, rerun all jobs on that main CI run before retrying the tag release.

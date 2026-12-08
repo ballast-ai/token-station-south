@@ -4,7 +4,7 @@
 #   scripts/component-build.sh <package>        # e.g. image-qwen
 #
 # Output: components/<package>/target/wasm32-wasip2/release/<package with - as _>.wasm, the path
-# the tests, `scripts/check-declared-runtime.sh` and the release workflow read.
+# the tests, the CI artifact staging step and `scripts/check-declared-runtime.sh --build` read.
 #
 # Every package is its own cargo workspace, so with its own target directory each one compiled the
 # dependencies they all share (serde, wit-bindgen, the south-* crates) from scratch: on the full
@@ -15,8 +15,8 @@
 # release's digest-stability check sees the same bytes (record
 # docs/design/2026-10-15-ci-build-deduplication.md).
 #
-# The per-package `scripts/build-*-component.sh` scripts call this; their names are what the
-# shipped-packages test counts against the official component list and the release workflow, and
+# The per-package `scripts/build-*-component.sh` scripts call this. The build script tests require
+# one matching script for every package manifest, and
 # this script's name deliberately does not match theirs.
 set -euo pipefail
 # `scripts/prebuild-components.sh` (the nextest setup script) has already built every component.

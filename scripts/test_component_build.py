@@ -108,9 +108,11 @@ class ComponentBuildTest(unittest.TestCase):
 
 
 class PackageBuildScriptsTest(unittest.TestCase):
-    def test_every_package_build_script_delegates_to_the_shared_build(self) -> None:
+    def test_every_shipped_package_has_one_shared_build_script(self) -> None:
         scripts = sorted((REPO / "scripts").glob("build-*-component.sh"))
-        self.assertGreater(len(scripts), 0)
+        packages = {manifest.parent.name for manifest in (REPO / "components").glob("*/manifest.json")}
+        self.assertTrue(packages, "the repository ships component packages")
+        built = []
         call = re.compile(r'^exec bash "\$\(dirname "\$0"\)/component-build\.sh" ([a-z0-9-]+)$')
         for script in scripts:
             with self.subTest(script=script.name):
@@ -123,7 +125,10 @@ class PackageBuildScriptsTest(unittest.TestCase):
                 self.assertEqual(len(body), 2, "the script does one thing: call component-build.sh")
                 match = call.fullmatch(body[1])
                 self.assertIsNotNone(match, body[1])
-                self.assertTrue((REPO / "components" / match.group(1) / "Cargo.toml").is_file())
+                package = match.group(1)
+                self.assertTrue((REPO / "components" / package / "Cargo.toml").is_file())
+                built.append(package)
+        self.assertCountEqual(built, packages)
 
 
 if __name__ == "__main__":

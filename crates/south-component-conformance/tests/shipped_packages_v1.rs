@@ -291,44 +291,6 @@ fn no_component_links_a_host_only_crate() {
     }
 }
 
-#[test]
-fn the_release_workflow_ships_every_official_component() {
-    let workflow = std::fs::read_to_string(repo_root().join(".github/workflows/release.yml"))
-        .expect("the release workflow reads");
-
-    for component in OFFICIAL_COMPONENTS {
-        assert!(
-            workflow.contains(&format!("package {component} ")),
-            "`{component}` has no `package` line in release.yml, so a release would not \
-             contain it — the failure mode v0.28.0 shipped with"
-        );
-    }
-
-    // The build half, keyed off each package's own build script rather than a
-    // second list to keep in step with this one.
-    let scripts = repo_root().join("scripts");
-    let mut built = 0;
-    for entry in std::fs::read_dir(&scripts).expect("scripts/ reads") {
-        let path = entry.expect("dir entry").path();
-        let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
-            continue;
-        };
-        if name.starts_with("build-") && name.ends_with("-component.sh") {
-            assert!(
-                workflow.contains(&format!("scripts/{name}")),
-                "`{name}` builds a component the release workflow never runs"
-            );
-            built += 1;
-        }
-    }
-    assert_eq!(
-        built,
-        OFFICIAL_COMPONENTS.len(),
-        "every official component needs exactly one build script, and every build script \
-         needs an official component"
-    );
-}
-
 /// Rebuilt packages must not reuse the immutable identities published in 0.28.1.
 #[test]
 fn rebuilt_packages_retire_the_previous_release_identities() {
