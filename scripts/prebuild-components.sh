@@ -11,8 +11,8 @@
 # `scripts/build-*-component.sh` and the tests that build a guest themselves return immediately.
 # Outside nextest the variable is unset and they build as before.
 #
-# The name deliberately does not match `build-*-component.sh`: the shipped-packages test counts
-# those scripts against the official component list and the release workflow.
+# The name deliberately does not match `build-*-component.sh`: the build script tests require
+# one matching script for every package manifest.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 guests=crates/south-provider-runtime/tests/guests

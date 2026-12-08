@@ -1,6 +1,6 @@
 name: Release
 
-# Publishes the component packages a tag already builds.
+# Publishes the component packages validated by main CI for the tagged commit.
 #
 # Each package is the exact directory shape `south-provider-runtime` loads —
 # `manifest.json` next to `component.wasm` — so a host consumes a release by
@@ -27,20 +27,15 @@ jobs:
       # Creating the release and attaching artifacts. Scoped to this job; the
       # workflow default above stays read-only.
       contents: write
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # The guest-linked crate version check compares this tree with the
           # previous release tag, so it needs the tags and their history.
           fetch-depth: 0
-      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
-        with:
-          toolchain: 1.97.0
-          # The components are wasm32-wasip2 guests built as child cargo
-          # invocations, exactly as in ci.yml.
-          targets: wasm32-wasip2
 
-      # The one check this workflow adds. Every existing test proves a shipped
+      # Every existing component test proves a shipped
       # manifest matches *the version being built*; none proves that version
       # matches *the tag being released*. Tagging v0.27.0 on a tree whose
       # workspace version still reads 0.26.0 would publish three manifests
@@ -73,176 +68,21 @@ jobs:
       - name: Guest-linked crate versions
         run: python3 scripts/check_crate_versions.py --tag "${GITHUB_REF_NAME}"
 
-      # The same scripts the sandbox parity tests drive. A release must build
-      # what CI proved, not a second recipe that could diverge from it.
-      - name: Build components
-        run: |
-          set -euo pipefail
-          scripts/build-reference-component.sh
-          scripts/build-anthropic-component.sh
-          scripts/build-anthropic-bedrock-invoke-component.sh
-          scripts/build-openai-responses-component.sh
-          scripts/build-bedrock-converse-component.sh
-          scripts/build-bedrock-converse-bearer-component.sh
-          scripts/build-gemini-component.sh
-          scripts/build-provider-vertex-component.sh
-          scripts/build-kiro-component.sh
-          scripts/build-kling-task-component.sh
-          scripts/build-kling-task-v2-component.sh
-          scripts/build-minimax-task-v2-component.sh
-          scripts/build-bailian-task-v2-component.sh
-          scripts/build-xai-task-v2-component.sh
-          scripts/build-byteplus-task-v2-component.sh
-          scripts/build-veo-task-v2-component.sh
-          scripts/build-gemini-omni-task-v2-component.sh
-          scripts/build-wan-image-task-v2-component.sh
-          scripts/build-gmi-image-task-v2-component.sh
-          scripts/build-embeddings-openai-compatible-component.sh
-          scripts/build-embeddings-gemini-component.sh
-          scripts/build-embeddings-vertex-component.sh
-          scripts/build-image-azure-component.sh
-          scripts/build-image-gemini-component.sh
-          scripts/build-image-ideogram-component.sh
-          scripts/build-image-minimax-component.sh
-          scripts/build-image-openai-compatible-component.sh
-          scripts/build-image-qwen-component.sh
-          scripts/build-image-reve-component.sh
-          scripts/build-image-stability-component.sh
-          scripts/build-image-vertex-component.sh
-          scripts/build-image-xai-component.sh
-          scripts/build-speech-openai-compatible-component.sh
-          scripts/build-speech-xai-component.sh
-          scripts/build-speech-groq-component.sh
-          scripts/build-speech-elevenlabs-component.sh
-          scripts/build-speech-mimo-component.sh
-          scripts/build-speech-minimax-component.sh
-          scripts/build-speech-azure-component.sh
-          scripts/build-speech-qwen-component.sh
-          scripts/build-speech-vertex-component.sh
-
-      # Gate ② over the bytes just built: each sandbox parity test runs the
-      # package's required suite against its component.wasm and, with
-      # SOUTH_GATE2_REPORT_DIR set, writes a report naming that wasm's digest.
-      # The build scripts the tests invoke are no-ops on the fresh build above;
-      # the index step below refuses a report whose digest differs from the
-      # archived component.wasm, so a rebuild in between could not slip by.
-      - name: Gate ② reports
+      - name: Fetch and verify the tested packages
         env:
-          SOUTH_GATE2_REPORT_DIR: ${{ github.workspace }}/target/gate2-reports
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          cargo test -p south-component-conformance --features sandbox \
-            --test sandbox_parity_v1 \
-            --test anthropic_sandbox_parity_v1 \
-            --test anthropic_bedrock_invoke_sandbox_parity_v1 \
-            --test openai_responses_sandbox_parity_v1 \
-            --test bedrock_converse_sandbox_parity_v1 \
-            --test bedrock_converse_bearer_sandbox_parity_v1 \
-            --test gemini_sandbox_parity_v1 \
-            --test vertex_sandbox_parity_v1 \
-            --test kiro_sandbox_parity_v1 \
-            --test kling_task_sandbox_parity_v1 \
-            --test kling_task_sandbox_parity_v2 \
-            --test minimax_task_sandbox_parity_v2 \
-            --test bailian_task_sandbox_parity_v2 \
-            --test xai_task_sandbox_parity_v2 \
-            --test byteplus_task_sandbox_parity_v2 \
-            --test veo_task_sandbox_parity_v2 \
-            --test gemini_omni_task_sandbox_parity_v2 \
-            --test wan_image_task_sandbox_parity_v2 \
-            --test gmi_image_task_sandbox_parity_v2 \
-            --test openai_compatible_embeddings_sandbox_parity \
-            --test gemini_embeddings_sandbox_parity \
-            --test vertex_embeddings_sandbox_parity \
-            --test azure_image_sandbox_parity \
-            --test gemini_image_sandbox_parity \
-            --test ideogram_image_sandbox_parity \
-            --test minimax_image_sandbox_parity \
-            --test openai_compatible_image_sandbox_parity \
-            --test qwen_image_sandbox_parity \
-            --test reve_image_sandbox_parity \
-            --test stability_image_sandbox_parity \
-            --test vertex_image_sandbox_parity \
-            --test xai_image_sandbox_parity \
-            --test openai_compatible_speech_sandbox_parity \
-            --test xai_speech_sandbox_parity \
-            --test groq_speech_sandbox_parity \
-            --test elevenlabs_speech_sandbox_parity \
-            --test mimo_speech_sandbox_parity \
-            --test minimax_speech_sandbox_parity \
-            --test azure_speech_sandbox_parity \
-            --test qwen_speech_sandbox_parity \
-            --test vertex_speech_sandbox_parity \
-            -- --exact the_sandboxed_component_passes_gate_two_byte_for_byte
-          ls -l "${SOUTH_GATE2_REPORT_DIR}"
-
-      - name: Package
-        run: |
-          set -euo pipefail
-          mkdir -p dist
-          package() {
-            component="$1"   # directory under components/
-            artifact="$2"    # .wasm basename cargo produced
-            staged="$(mktemp -d)"
-            cp "components/${component}/manifest.json" "${staged}/manifest.json"
-            cp "components/${component}/target/wasm32-wasip2/release/${artifact}" \
-               "${staged}/component.wasm"
-            # Archive root holds the two files and nothing else: extracting it
-            # yields the runtime's directory shape with no renaming step.
-            tar -czf "dist/${component}-${GITHUB_REF_NAME}.tar.gz" -C "${staged}" \
-              manifest.json component.wasm
-            rm -rf "${staged}"
-            cp "target/gate2-reports/${component}.gate2.json" \
-               "dist/${component}-${GITHUB_REF_NAME}.gate2.json"
-          }
-          package provider-openai-compatible provider_openai_compatible.wasm
-          package provider-anthropic provider_anthropic.wasm
-          package provider-anthropic-bedrock-invoke provider_anthropic_bedrock_invoke.wasm
-          package provider-openai-responses provider_openai_responses.wasm
-          package provider-bedrock-converse provider_bedrock_converse.wasm
-          package provider-bedrock-converse-bearer provider_bedrock_converse_bearer.wasm
-          package provider-gemini provider_gemini.wasm
-          package provider-vertex provider_vertex.wasm
-          package provider-kiro provider_kiro.wasm
-          package task-kling task_kling.wasm
-          package task-kling-v2 task_kling_v2.wasm
-          package task-minimax-v2 task_minimax_v2.wasm
-          package task-bailian-v2 task_bailian_v2.wasm
-          package task-xai-v2 task_xai_v2.wasm
-          package task-byteplus-v2 task_byteplus_v2.wasm
-          package task-veo-v2 task_veo_v2.wasm
-          package task-gemini-omni-v2 task_gemini_omni_v2.wasm
-          package task-wan-image-v2 task_wan_image_v2.wasm
-          package task-gmi-image-v2 task_gmi_image_v2.wasm
-          package embeddings-openai-compatible embeddings_openai_compatible.wasm
-          package embeddings-gemini embeddings_gemini.wasm
-          package embeddings-vertex embeddings_vertex.wasm
-          package image-azure image_azure.wasm
-          package image-gemini image_gemini.wasm
-          package image-ideogram image_ideogram.wasm
-          package image-minimax image_minimax.wasm
-          package image-openai-compatible image_openai_compatible.wasm
-          package image-qwen image_qwen.wasm
-          package image-reve image_reve.wasm
-          package image-stability image_stability.wasm
-          package image-vertex image_vertex.wasm
-          package image-xai image_xai.wasm
-          package speech-openai-compatible speech_openai_compatible.wasm
-          package speech-xai speech_xai.wasm
-          package speech-groq speech_groq.wasm
-          package speech-elevenlabs speech_elevenlabs.wasm
-          package speech-mimo speech_mimo.wasm
-          package speech-minimax speech_minimax.wasm
-          package speech-azure speech_azure.wasm
-          package speech-qwen speech_qwen.wasm
-          package speech-vertex speech_vertex.wasm
-          # Catalog data (boundary record §7.5, §13.11): each catalogs/<name>.json is
-          # published verbatim as <name>-<tag>.json; the index step below refuses a
-          # published catalog whose bytes differ from the source file.
-          shopt -s nullglob
-          for catalog in catalogs/*.json; do
-            cp "${catalog}" "dist/$(basename "${catalog}" .json)-${GITHUB_REF_NAME}.json"
-          done
+          sha="$(git rev-parse --verify "refs/tags/${GITHUB_REF_NAME}^{commit}")"
+          if [ "${sha}" != "$(git rev-parse HEAD)" ]; then
+            echo "tag ${GITHUB_REF_NAME} does not match the checked-out commit" >&2
+            exit 1
+          fi
+          python3 scripts/fetch_release_artifact.py \
+            --repository "${GITHUB_REPOSITORY}" --sha "${sha}" --tag "${GITHUB_REF_NAME}" --dist dist
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with:
+          toolchain: 1.97.0
 
       # A package's south_runtime is the oldest runtime it needs, not this release
       # (boundary record §13.6). Each archived package is loaded under exactly the
@@ -254,18 +94,6 @@ jobs:
         run: |
           set -euo pipefail
           scripts/check-declared-runtime.sh --dist dist --tag "${GITHUB_REF_NAME}"
-
-      # Generated from the archived manifests and the published catalogs, never
-      # hand-written. It refuses a missing archive, an archive without a
-      # components/ directory, a manifest that differs from the source tree, a
-      # missing, failing or mismatched gate ② report, and a catalog that is
-      # missing, differs from catalogs/, or declares an unknown schema.
-      - name: Release index
-        run: |
-          set -euo pipefail
-          python3 scripts/release_index.py generate \
-            --dist dist --tag "${GITHUB_REF_NAME}" --require-gate2-reports
-          cat dist/south-release-index.json
 
       # A package whose version did not change must not change its
       # component.wasm bytes or its manifest.json (boundary record §8.6,
@@ -315,10 +143,8 @@ jobs:
         run: |
           set -euo pipefail
           cat > dist/NOTES.md <<'NOTES'
-          Component packages built from this tag — provider components for the
-          chat world, task components for the task worlds, embeddings
-          components for the embeddings world, and image components for the
-          image world.
+          Component packages built and tested by main CI for this tag, covering
+          chat, task, embeddings, image and speech worlds.
 
           Each archive holds `manifest.json` and `component.wasm` at its root —
           the directory shape `south-provider-runtime` loads. Extract one and
@@ -345,7 +171,7 @@ jobs:
           # The heredoc above is indented for readability; strip that indent so
           # the published notes are not a Markdown code block.
           sed -i 's/^          //' dist/NOTES.md
-          gh release create "${GITHUB_REF_NAME}" \
+          gh release create "${GITHUB_REF_NAME}" --verify-tag \
             --title "${GITHUB_REF_NAME}" \
             --notes-file dist/NOTES.md \
             dist/*.tar.gz dist/*.gate2.json dist/*-"${GITHUB_REF_NAME}".json \

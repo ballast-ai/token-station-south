@@ -273,8 +273,7 @@ fn the_release_workflow_publishes_and_checksums_every_catalog() {
     let workflow =
         std::fs::read_to_string(repo_root().join(".github/workflows/release.yml")).unwrap();
     for needle in [
-        "for catalog in catalogs/*.json",
-        r#"dist/$(basename "${catalog}" .json)-${GITHUB_REF_NAME}.json"#,
+        "scripts/fetch_release_artifact.py",
         r#"./*-"${GITHUB_REF_NAME}".json"#,
         r#"dist/*-"${GITHUB_REF_NAME}".json"#,
     ] {
